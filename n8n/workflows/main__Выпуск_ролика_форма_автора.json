@@ -697,6 +697,34 @@
    }
   },
   {
+   "id": "53c42859-5d31-59f5-937c-5ae3521bdf4b",
+   "name": "Нужен фактчек?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    960,
+    380
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { route: $('Настройки').first().json.fact_check ? 0 : 1 } }];"
+   }
+  },
+  {
+   "id": "1ad4fdff-8794-511a-8288-e6f1a1f4db76",
+   "name": "Фактчек включён?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1200,
+    380
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
    "id": "27e4e157-546b-5551-a0c7-ec6ad486121c",
    "name": "→ Сценарий",
    "type": "n8n-nodes-base.code",
@@ -775,7 +803,7 @@
     0
    ],
    "parameters": {
-    "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\nconst RID = $('Создать карточку').first().json.id;\nconst F = 'http://localhost:8013/files/';\nconst rel = p => encodeURI(String(p || '').replace('/data/media/', ''));\nconst radio = (opts) => ({ fieldLabel: 'Решение', fieldType: 'radio', requiredField: true, fieldOptions: { values: opts.map(o => ({ option: o })) } });\n\nconst r = $input.first().json;\nif (r.error) return [{ json: { route: 1, stage: 'script', error: errText(r.error) } }];\nconst sc = r.script;\nconst segs = sc.segments.map(s => `<li><b>Сцена ${s.idx} · ≈${s.duration_s} с</b><br>🎙 ${esc(s.narration)}<br><small>🖼 ${esc(s.visual)}</small></li>`).join('');\nconst html = `<h3>${esc(sc.title)}</h3><ol>${segs}</ol>`\n  + `<p>Слов: ${sc.word_count}, оценка хронометража ≈ ${sc.est_duration_s} с. Текст обложки: «${esc(sc.cover_text)}».</p>`\n  + (sc.note_ru ? `<p><small>Комментарий агента: ${esc(sc.note_ru)}</small></p>` : '')\n  + (r.ok ? '<p><b>Автопроверки пройдены</b>: хронометраж, объём, только проверенные факты.</p>'\n          : `<p><b>Автопроверки не пройдены (${r.attempts} попытки):</b><br>${r.problems.map(esc).join('<br>')}</p>`);\nconst opts = r.ok ? ['Утвердить сценарий', 'Внести правки', 'Вернуться к тезису'] : ['Внести правки', 'Вернуться к тезису'];\nconst page = [{ fieldType: 'html', html }, radio(opts),\n  { fieldLabel: 'Комментарий', fieldType: 'textarea', placeholder: 'Правки к тексту или что поменять в тезисе' }];\nreturn [{ json: { route: 0, page: JSON.stringify(page), title: `R${RID} · Сценарий v${r.version}`, html, options: opts } }];"
+    "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\nconst RID = $('Создать карточку').first().json.id;\nconst F = 'http://localhost:8013/files/';\nconst rel = p => encodeURI(String(p || '').replace('/data/media/', ''));\nconst radio = (opts) => ({ fieldLabel: 'Решение', fieldType: 'radio', requiredField: true, fieldOptions: { values: opts.map(o => ({ option: o })) } });\n\nconst r = $input.first().json;\nif (r.error) return [{ json: { route: 1, stage: 'script', error: errText(r.error) } }];\nconst sc = r.script;\nconst segs = sc.segments.map(s => `<li><b>Сцена ${s.idx} · ≈${s.duration_s} с</b><br>🎙 ${esc(s.narration)}<br><small>🖼 ${esc(s.visual)}</small></li>`).join('');\nconst html = `<h3>${esc(sc.title)}</h3><ol>${segs}</ol>`\n  + `<p>Слов: ${sc.word_count}, оценка хронометража ≈ ${sc.est_duration_s} с. Текст обложки: «${esc(sc.cover_text)}».</p>`\n  + (sc.note_ru ? `<p><small>Комментарий агента: ${esc(sc.note_ru)}</small></p>` : '')\n  + (r.ok ? `<p><b>Автопроверки пройдены</b>: хронометраж, объём${$('Настройки').first().json.fact_check ? ', только проверенные факты' : ''}.</p>`\n          : `<p><b>Автопроверки не пройдены (${r.attempts} попытки):</b><br>${r.problems.map(esc).join('<br>')}</p>`);\nconst back = $('Настройки').first().json.fact_check ? 'Вернуться к тезису' : 'Отказаться от темы';\nconst opts = r.ok ? ['Утвердить сценарий', 'Внести правки', back] : ['Внести правки', back];\nconst page = [{ fieldType: 'html', html }, radio(opts),\n  { fieldLabel: 'Комментарий', fieldType: 'textarea', placeholder: 'Правки к тексту или что поменять в тезисе' }];\nreturn [{ json: { route: 0, page: JSON.stringify(page), title: `R${RID} · Сценарий v${r.version}`, html, options: opts } }];"
    }
   },
   {
@@ -903,7 +931,7 @@
     0
    ],
    "parameters": {
-    "jsCode": "const d = String($json['Решение'] || ''); const c = String($json['Комментарий'] || '').trim();\nif (!$('Страница: сценарий').first().json.options.includes(d)) return [{ json: { route: 3 } }];\nif (d.startsWith('Утвердить')) return [{ json: { route: 0 } }];\nif (d.startsWith('Внести')) return [{ json: { route: 1, comment: c || 'Сделай текст короче и понятнее.' } }];\nreturn [{ json: { route: 2, comment: c || 'Пересмотри тезис.' } }];"
+    "jsCode": "const d = String($json['Решение'] || ''); const c = String($json['Комментарий'] || '').trim();\nif (!$('Страница: сценарий').first().json.options.includes(d)) return [{ json: { route: 3 } }];\nif (d.startsWith('Утвердить')) return [{ json: { route: 0 } }];\nif (d.startsWith('Внести')) return [{ json: { route: 1, comment: c || 'Сделай текст короче и понятнее.' } }];\nif (d.startsWith('Отказаться')) return [{ json: { route: 4, reason: 'Автор отказался от темы' + (c ? ': ' + c : '') } }];\nreturn [{ json: { route: 2, comment: c || 'Пересмотри тезис.' } }];"
    }
   },
   {
@@ -917,7 +945,7 @@
    ],
    "parameters": {
     "mode": "expression",
-    "numberOutputs": 4,
+    "numberOutputs": 5,
     "output": "={{ $json.route }}"
    }
   },
@@ -3333,7 +3361,36 @@
    "main": [
     [
      {
+      "node": "Нужен фактчек?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Нужен фактчек?": {
+   "main": [
+    [
+     {
+      "node": "Фактчек включён?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Фактчек включён?": {
+   "main": [
+    [
+     {
       "node": "→ Проверка фактов",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Сценарий",
       "type": "main",
       "index": 0
      }
@@ -3577,6 +3634,13 @@
     [
      {
       "node": "Согласование сценария",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Причина остановки",
       "type": "main",
       "index": 0
      }

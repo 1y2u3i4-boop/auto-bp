@@ -47,7 +47,7 @@
     0
    ],
    "parameters": {
-    "jsCode": "const s = {};\nfor (const it of $input.all()) { const r = it.json; if (r && r.key) s[r.key] = r.value ?? ''; }\nconst nums = ['max_duration_s','words_per_minute','script_max_words','scenes_n','web_max_results','music_volume',\n              'max_gen_retries','max_auto_regen','stats_delay_h'];\nfor (const k of nums) if (s[k] !== undefined && s[k] !== '') s[k] = Number(s[k]);\ns.scenes_n = Math.min(Math.max(Math.round(s.scenes_n || 6), 1), 12);\ns.scene_max_words = Math.ceil((s.script_max_words || 90) / s.scenes_n * 1.6);\ns.subtitles = String(s.subtitles) !== 'false';\nreturn [{ json: s }];"
+    "jsCode": "const s = {};\nfor (const it of $input.all()) { const r = it.json; if (r && r.key) s[r.key] = r.value ?? ''; }\nconst nums = ['max_duration_s','words_per_minute','script_max_words','scenes_n','web_max_results','music_volume',\n              'max_gen_retries','max_auto_regen','stats_delay_h'];\nfor (const k of nums) if (s[k] !== undefined && s[k] !== '') s[k] = Number(s[k]);\ns.scenes_n = Math.min(Math.max(Math.round(s.scenes_n || 6), 1), 12);\ns.scene_max_words = Math.ceil((s.script_max_words || 90) / s.scenes_n * 1.6);\ns.subtitles = String(s.subtitles) !== 'false';\ns.fact_check = String(s.fact_check) === 'true';\nreturn [{ json: s }];"
    }
   }
  ],

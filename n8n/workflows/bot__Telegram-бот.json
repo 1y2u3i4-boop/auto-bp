@@ -531,7 +531,7 @@
     -190
    ],
    "parameters": {
-    "jsCode": "const a = $('Действие').first().json;\nconst ran = name => $(name).isExecuted ? $(name).first().json : null;\nlet reply = a.reply || ''; let strip = a.cb_msg || 0;\nif (a.route === 3) {\n  const r = ran('Отправить решение');\n  if (r && !r.error) reply = `✅ Принято: «${a.option}»` + (a.comment ? `\\nКомментарий: ${a.comment}` : '') + '\\nПродолжаю, напишу, когда понадобится следующее решение.';\n  else { reply = 'Не получилось передать решение: выпуск сейчас не ждёт ответа (возможно, вы уже ответили в форме).'; }\n}\nif (a.route === 4) {\n  const r = ran('Запустить выпуск');\n  reply = r && !r.error ? `🚀 Запустил выпуск «${a.topic}».\\nТезис с проверкой фактов пришлю сюда через 1–2 минуты.`\n    : 'Не удалось запустить выпуск: ' + String((r && r.error && (r.error.message || JSON.stringify(r.error))) || 'нет ответа от n8n').slice(0, 300);\n}\nconst calls = [];\nif (a.cb_id) calls.push({ method: 'answerCallbackQuery', body: { callback_query_id: a.cb_id } });\nif (strip) calls.push({ method: 'editMessageReplyMarkup', body: { chat_id: a.chat, message_id: strip, reply_markup: { inline_keyboard: [] } } });\nif (reply) calls.push({ method: 'sendMessage', body: { chat_id: a.chat, text: reply } });\nreturn calls.map(x => ({ json: x }));"
+    "jsCode": "const a = $('Действие').first().json;\nconst ran = name => $(name).isExecuted ? $(name).first().json : null;\nlet reply = a.reply || ''; let strip = a.cb_msg || 0;\nif (a.route === 3) {\n  const r = ran('Отправить решение');\n  if (r && !r.error) reply = `✅ Принято: «${a.option}»` + (a.comment ? `\\nКомментарий: ${a.comment}` : '') + '\\nПродолжаю, напишу, когда понадобится следующее решение.';\n  else { reply = 'Не получилось передать решение: выпуск сейчас не ждёт ответа (возможно, вы уже ответили в форме).'; }\n}\nif (a.route === 4) {\n  const r = ran('Запустить выпуск');\n  const fc = String((ran('Настройка фактчека') || {}).value) === 'true';\n  reply = r && !r.error ? `🚀 Запустил выпуск «${a.topic}».\\n` + (fc ? 'Тезис с проверкой фактов пришлю сюда через 1–2 минуты.' : 'Сценарий на согласование пришлю сюда примерно через минуту.')\n    : 'Не удалось запустить выпуск: ' + String((r && r.error && (r.error.message || JSON.stringify(r.error))) || 'нет ответа от n8n').slice(0, 300);\n}\nconst calls = [];\nif (a.cb_id) calls.push({ method: 'answerCallbackQuery', body: { callback_query_id: a.cb_id } });\nif (strip) calls.push({ method: 'editMessageReplyMarkup', body: { chat_id: a.chat, message_id: strip, reply_markup: { inline_keyboard: [] } } });\nif (reply) calls.push({ method: 'sendMessage', body: { chat_id: a.chat, text: reply } });\nreturn calls.map(x => ({ json: x }));"
    }
   },
   {
@@ -588,6 +588,38 @@
     "mode": "expression",
     "numberOutputs": 2,
     "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "4ec8b30b-c3d0-5bf0-85bb-df58fcf88b14",
+   "name": "Настройка фактчека",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    2880,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "U73PUwoB9KlXuBFG"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "key",
+       "condition": "eq",
+       "keyValue": "fact_check"
+      }
+     ]
+    },
+    "returnAll": true
    }
   }
  ],
@@ -840,6 +872,17 @@
    ]
   },
   "Запустить выпуск": {
+   "main": [
+    [
+     {
+      "node": "Настройка фактчека",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройка фактчека": {
    "main": [
     [
      {

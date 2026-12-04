@@ -353,17 +353,17 @@
   },
   {
    "key": "llm_model",
-   "value": "anthropic/claude-opus-5.5",
+   "value": "google/gemini-3.8-flash",
    "note": "Модель ИИ-агента (OpenRouter)"
   },
   {
    "key": "verify_model",
-   "value": "anthropic/claude-opus-5.5",
+   "value": "google/gemini-3.8-flash",
    "note": "Модель фактчекинга с веб-поиском"
   },
   {
    "key": "qc_model",
-   "value": "google/gemini-3.5-flash",
+   "value": "google/gemini-3.8-flash",
    "note": "Модель ИИ-контроля видео (слышит аудио, видит кадры)"
   },
   {
@@ -425,6 +425,11 @@
    "key": "max_gen_retries",
    "value": "1",
    "note": "Автоповторы генерации сцены при сбое или если диктор отошёл от текста"
+  },
+  {
+   "key": "fact_check",
+   "value": "false",
+   "note": "Проверка фактов с веб-поиском перед сценарием: true или false"
   },
   {
    "key": "max_auto_regen",
