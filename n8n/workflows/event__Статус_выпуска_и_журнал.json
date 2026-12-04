@@ -1,0 +1,286 @@
+{
+ "name": "⚙️ Статус выпуска и журнал",
+ "nodes": [
+  {
+   "id": "ff79c0bd-1958-5d60-8577-7ca249667bd2",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"release_id\": 0, \"stage\": \"\", \"event\": \"\", \"details\": \"\", \"patch\": {}}"
+   }
+  },
+  {
+   "id": "17b638f0-de57-5718-8433-3c5f718cdce2",
+   "name": "Есть изменения?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const p = $input.first().json.patch || {};\nreturn [{ json: { route: Object.keys(p).length ? 0 : 1 } }];"
+   }
+  },
+  {
+   "id": "8c3b2d72-5e39-55e7-aa03-e1028c0eab2c",
+   "name": "Ветвление",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "5de00158-849d-59e7-b483-ab7232e31883",
+   "name": "Поля карточки",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    -190
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: $('Вход').first().json.patch }];"
+   }
+  },
+  {
+   "id": "1fe61834-9d98-5242-bc54-ae8e0487ba32",
+   "name": "Обновить карточку",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    960,
+    -190
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "e01cd09c-e07e-5a77-adcf-1b0d1df3c2fe",
+   "name": "Запись в журнал",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "EMueTjzVV9fZJnVn"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "stage": "={{ $('Вход').first().json.stage || ($('Вход').first().json.patch || {}).stage || '' }}",
+      "event": "={{ $('Вход').first().json.event }}",
+      "details": "={{ String($('Вход').first().json.details || '').slice(0, 4000) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "78f1c0ab-adb4-5ea8-8433-ae7bb9b33892",
+   "name": "Карточка",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  }
+ ],
+ "connections": {
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Есть изменения?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Есть изменения?": {
+   "main": [
+    [
+     {
+      "node": "Ветвление",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ветвление": {
+   "main": [
+    [
+     {
+      "node": "Поля карточки",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Запись в журнал",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Поля карточки": {
+   "main": [
+    [
+     {
+      "node": "Обновить карточку",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Обновить карточку": {
+   "main": [
+    [
+     {
+      "node": "Запись в журнал",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Запись в журнал": {
+   "main": [
+    [
+     {
+      "node": "Карточка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

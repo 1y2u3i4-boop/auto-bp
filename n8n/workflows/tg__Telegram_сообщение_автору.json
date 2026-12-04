@@ -1,0 +1,504 @@
+{
+ "name": "⚙️ Telegram: сообщение автору",
+ "nodes": [
+  {
+   "id": "bb5f74fb-a6a9-55ea-a894-6f70e18069b1",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"release_id\": 0, \"title\": \"\", \"html\": \"\", \"options\": [], \"files\": []}"
+   }
+  },
+  {
+   "id": "763d5b1a-c4d8-5e4a-8a76-6ee0c72ddff1",
+   "name": "Бот",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "ve3hVNvD3dOIX8DO"
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "e66150af-0e44-57fa-9b25-8283183b6895",
+   "name": "Подготовка",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const st = {};\nfor (const it of $('Бот').all()) if (it.json && it.json.key) st[it.json.key] = it.json.value || '';\n\nconst i = $('Вход').first().json;\nif (!st.chat_id) return [{ json: { route: 1 } }];\nconst arr = v => Array.isArray(v) ? v : (typeof v === 'string' && v.trim().startsWith('[') ? JSON.parse(v) : []);\nconst opts = arr(i.options).map(String);\nconst key = opts.length ? Date.now().toString(36) : '';\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n// form HTML -> the subset Telegram understands (b, i, a)\nconst body = String(i.html || '')\n  .replace(/\\r/g, '')\n  .replace(/<h[1-6][^>]*>/gi, '\\n<b>').replace(/<\\/h[1-6]>/gi, '</b>\\n')\n  .replace(/<br\\s*\\/?>/gi, '\\n')\n  .replace(/<\\/?(p|ol|ul|div)\\b[^>]*>/gi, '\\n')\n  .replace(/<li[^>]*>/gi, '• ').replace(/<\\/li>/gi, '\\n')\n  .replace(/<small[^>]*>/gi, '<i>').replace(/<\\/small>/gi, '</i>')\n  .replace(/<a\\s[^>]*href=\"([^\"]*)\"[^>]*>/gi, '<a href=\"$1\">')\n  .replace(/<(?!\\/?(?:b|i|a)[\\s>])[^>]*>/gi, '')\n  .replace(/[ \\t]+\\n/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\nconst footer = opts.length ? '\\n\\n👇 Решение — кнопкой ниже (или в форме n8n).' : '';\nconst text = `<b>${esc(i.title)}</b>\\n\\n${body}${footer}`;\n// split into messages of up to ~3500 chars by lines, re-opening tags that span a split\nconst TAG = /<(\\/?)(b|i|a)\\b[^>]*>/g;\nconst strip = s => s.replace(/<[^>]*>/g, '');\nconst chunks = []; let cur = [], len = 0, open = [];\nconst flush = () => {\n  if (!cur.length) return;\n  const s = cur.join('\\n'); const stack = open.slice(); let m; TAG.lastIndex = 0;\n  while ((m = TAG.exec(s))) {\n    if (m[1]) { const k = stack.map(t => t.name).lastIndexOf(m[2]); if (k >= 0) stack.splice(k, 1); }\n    else stack.push({ name: m[2], full: m[0] });\n  }\n  chunks.push(open.map(t => t.full).join('') + s + stack.slice().reverse().map(t => `</${t.name}>`).join(''));\n  open = stack; cur = []; len = 0;\n};\nfor (let line of text.split('\\n')) {\n  if (line.length > 3500) line = strip(line).slice(0, 3400) + '…';\n  if (len + line.length + 1 > 3500) flush();\n  cur.push(line); len += line.length + 1;\n}\nflush();\nconst keyboard = { inline_keyboard: opts.map((o, k) => [{ text: o, callback_data: `d:${i.release_id}:${key}:${k}` }]) };\nconst files = arr(i.files).filter(f => f && f.path);\nreturn [{ json: { route: 0, chat_id: st.chat_id, key, opts, chunks, keyboard, files } }];"
+   }
+  },
+  {
+   "id": "14ee01ca-db6a-5cb6-bfee-1482748cfa9d",
+   "name": "Чат привязан?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "6e0affb7-6c10-5a49-8070-14cee32a533d",
+   "name": "Ждём решения",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "wait_key": "={{ $('Подготовка').first().json.key }}",
+      "wait_options": "={{ JSON.stringify($('Подготовка').first().json.opts) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "wait_key",
+       "displayName": "wait_key",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "wait_options",
+       "displayName": "wait_options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "fb399d66-5496-5e2c-9368-99d479423644",
+   "name": "Файлы",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const p = $('Подготовка').first().json;\nconst kinds = { video: ['sendVideo', 'video'], photo: ['sendPhoto', 'photo'] };\nconst items = p.files.filter(f => kinds[f.type]).map(f => ({ json: { route: 0, path: f.path, method: kinds[f.type][0], field: kinds[f.type][1] } }));\nreturn items.length ? items : [{ json: { route: 1 } }];"
+   }
+  },
+  {
+   "id": "cd7965e3-ad92-534f-a0ba-2559a710f082",
+   "name": "Есть файлы?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "dcc72376-58e2-52a9-9e5b-2e99b14c02ae",
+   "name": "Прочитать файл",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    1680,
+    -190
+   ],
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "={{ $json.path }}"
+   }
+  },
+  {
+   "id": "9c8a99b7-3e26-5fb7-a269-b6dc66178da7",
+   "name": "Отправить файл",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1920,
+    -190
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/' + $('Файлы').item.json.method }}",
+    "options": {
+     "timeout": 180000,
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 100
+      }
+     }
+    },
+    "sendBody": true,
+    "contentType": "multipart-form-data",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "chat_id",
+       "value": "={{ $('Подготовка').first().json.chat_id }}"
+      },
+      {
+       "parameterType": "formBinaryData",
+       "name": "={{ $('Файлы').item.json.field }}",
+       "inputDataFieldName": "data"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "67b56f6a-280f-5562-8615-6ffd38fe230d",
+   "name": "Сообщения",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "executeOnce": true,
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const p = $('Подготовка').first().json;\nreturn p.chunks.map((t, k) => ({ json: { method: 'sendMessage', body: Object.assign({ chat_id: p.chat_id, text: t,\n  parse_mode: 'HTML', link_preview_options: { is_disabled: true } }, k === p.chunks.length - 1 && p.opts.length ? { reply_markup: p.keyboard } : {}) } }));"
+   }
+  },
+  {
+   "id": "c848d699-d187-5027-8ce0-32317a59aaf1",
+   "name": "Telegram API",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/' + $json.method }}",
+    "options": {
+     "timeout": 30000,
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 100
+      }
+     }
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}"
+   }
+  },
+  {
+   "id": "c8342da7-9727-51e6-ad13-44130d564f3c",
+   "name": "Разметка не принята?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const sent = $input.all(); const src = $('Сообщения').all();\nconst plain = s => s.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&amp;/g, '&');\nconst retry = sent.map((x, k) => (x.json && x.json.ok) ? null : src[k]).filter(Boolean)\n  .map(x => { const b = Object.assign({}, x.json.body, { text: plain(x.json.body.text) }); delete b.parse_mode; return { json: { route: 0, method: 'sendMessage', body: b } }; });\nreturn retry.length ? retry : [{ json: { route: 1 } }];"
+   }
+  },
+  {
+   "id": "1524d4d7-9c84-5ef0-baa0-4ba913e211fe",
+   "name": "Повторить?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2880,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "6c7d7e9e-f757-5cc2-8f98-f4218174ca45",
+   "name": "Telegram API (без разметки)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    3120,
+    -190
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/' + $json.method }}",
+    "options": {
+     "timeout": 30000,
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 100
+      }
+     }
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}"
+   }
+  },
+  {
+   "id": "e40e6c2a-e426-5dd7-8d1c-17fb5dd331d1",
+   "name": "Итог",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "executeOnce": true,
+   "position": [
+    3360,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { sent: $('Подготовка').first().json.route === 0 } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Чат привязан?": {
+   "main": [
+    [
+     {
+      "node": "Ждём решения",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Повторить?": {
+   "main": [
+    [
+     {
+      "node": "Telegram API (без разметки)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Telegram API (без разметки)": {
+   "main": [
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Бот",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Бот": {
+   "main": [
+    [
+     {
+      "node": "Подготовка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Подготовка": {
+   "main": [
+    [
+     {
+      "node": "Чат привязан?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ждём решения": {
+   "main": [
+    [
+     {
+      "node": "Файлы",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Файлы": {
+   "main": [
+    [
+     {
+      "node": "Есть файлы?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Есть файлы?": {
+   "main": [
+    [
+     {
+      "node": "Прочитать файл",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Сообщения",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Прочитать файл": {
+   "main": [
+    [
+     {
+      "node": "Отправить файл",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Отправить файл": {
+   "main": [
+    [
+     {
+      "node": "Сообщения",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сообщения": {
+   "main": [
+    [
+     {
+      "node": "Telegram API",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Telegram API": {
+   "main": [
+    [
+     {
+      "node": "Разметка не принята?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Разметка не принята?": {
+   "main": [
+    [
+     {
+      "node": "Повторить?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

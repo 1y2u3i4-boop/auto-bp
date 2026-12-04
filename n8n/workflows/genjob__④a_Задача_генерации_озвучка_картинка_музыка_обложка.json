@@ -1,0 +1,799 @@
+{
+ "name": "④·a Задача генерации: озвучка, картинка, музыка, обложка",
+ "nodes": [
+  {
+   "id": "d73d10cf-46a5-5043-8e4f-62475651bc2c",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"job_id\": 0}"
+   }
+  },
+  {
+   "id": "787847b3-abf5-537c-b9e8-094390de17cf",
+   "name": "Настройки",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MNZ8Bqv03fS9mp0X"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "_": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "_",
+       "displayName": "_",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "5d16054e-2afe-5276-8f6b-f83cbb803dae",
+   "name": "Задача",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "UMn6cFGhz5IF0tl7"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.job_id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "d477b3a7-2bcc-504c-a4b6-d93c39d9940a",
+   "name": "Запрос",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const fill = (t, v) => t.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined && v[k] !== '' ? String(v[k]) : m));\n\nconst j = $('Задача').first().json; const s = $('Настройки').first().json;\nif (!j || !j.id) throw new Error('Задача не найдена: ' + $('Вход').first().json.job_id);\nconst audio = j.kind === 'voice' || j.kind === 'music';\nlet body;\nif (j.kind === 'voice') body = { model: j.model, modalities: ['text', 'audio'], audio: { voice: s.tts_voice, format: 'pcm16' },\n  stream: true, temperature: 0.2, max_tokens: 800, messages: [{ role: 'system', content: fill(\"You are a text-to-speech voice. You are not a chatbot and you never reply to the content.\\nRead aloud exactly the text inside <script> tags, in {language}, word for word, once, then stop.\\nDelivery: {tts_style}\", s) },\n    { role: 'user', content: `Read this line of a video voice-over aloud, verbatim:\\n<script>${j.prompt}</script>` }] };\nelse if (j.kind === 'music') body = { model: j.model, modalities: ['text', 'audio'], stream: true, messages: [{ role: 'user', content: j.prompt }] };\nelse body = { model: j.model, modalities: ['image', 'text'], image_config: { aspect_ratio: '9:16' }, messages: [{ role: 'user', content: j.prompt }] };\nbody.usage = { include: true };\nreturn [{ json: { body, stream: audio } }];"
+   }
+  },
+  {
+   "id": "18bc2359-580a-5503-bd9f-a5356efae917",
+   "name": "OpenRouter",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput",
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://openrouter.ai/api/v1/chat/completions",
+    "options": {
+     "timeout": 300000,
+     "response": {
+      "response": {
+       "responseFormat": "text",
+       "outputPropertyName": "data"
+      }
+     }
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "X-Title",
+       "value": "auto-bp n8n"
+      },
+      {
+       "name": "HTTP-Referer",
+       "value": "http://localhost:5678"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "iYv5wdnxn8wJG3nm",
+     "name": "OpenRouter"
+    }
+   }
+  },
+  {
+   "id": "28eae61b-7230-5aa1-b8bd-74cef1545c4b",
+   "name": "Разбор",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const j = $('Задача').first().json; const s = $('Настройки').first().json; const q = $('Запрос').first().json;\nconst r = $input.first().json; const raw = typeof r.data === 'string' ? r.data : (r.data ? JSON.stringify(r.data) : '');\nlet problem = r.error ? String(r.error.message || JSON.stringify(r.error)).slice(0, 500) : '';\nlet cost = 0, transcript = '', image = ''; const chunks = [];\nif (!problem && q.stream) {\n  // audio comes as a server-sent event stream of base64 chunks\n  for (const line of raw.split('\\n')) {\n    if (!line.startsWith('data: ') || line.startsWith('data: [DONE]')) continue;\n    let d; try { d = JSON.parse(line.slice(6)); } catch (e) { continue; }\n    if (d.error) problem = JSON.stringify(d.error).slice(0, 500);\n    if (d.usage && d.usage.cost !== undefined) cost = Number(d.usage.cost) || 0;\n    for (const ch of d.choices || []) { const a = (ch.delta || {}).audio || {}; if (a.data) chunks.push(a.data); if (a.transcript) transcript += a.transcript; }\n  }\n  if (!problem && !chunks.length) problem = 'Модель не вернула звук';\n} else if (!problem) {\n  let d = {}; try { d = JSON.parse(raw); } catch (e) { problem = 'Ответ не JSON: ' + raw.slice(0, 200); }\n  if (d.error) problem = JSON.stringify(d.error).slice(0, 500);\n  cost = Number((d.usage && d.usage.cost) || 0);\n  const msg = ((d.choices || [])[0] || {}).message || {};\n  image = (msg.images && msg.images[0] && msg.images[0].image_url && msg.images[0].image_url.url) || '';\n  if (!problem && !image) problem = 'Модель не вернула изображение';\n}\n// the narrator must read the scene text verbatim: compare the words it actually spoke with the script\nif (!problem && j.kind === 'voice') {\n  const words = t => String(t).toLowerCase().replace(/[’‘]/g, \"'\").replace(/[^\\p{L}\\p{N}' ]+/gu, ' ').split(/\\s+/).filter(Boolean);\n  const want = words(j.prompt), got = words(transcript); const bag = {};\n  want.forEach(x => bag[x] = (bag[x] || 0) + 1);\n  let hit = 0; got.forEach(x => { if (bag[x]) { bag[x]--; hit++; } });\n  const score = hit / Math.max(want.length, got.length, 1);\n  if (score < 0.85) problem = `Диктор отошёл от текста (совпадение ${Math.round(score * 100)}%): «${transcript.slice(0, 200)}»`;\n}\nconst attempts = (j.attempts || 0) + $runIndex + 1;\nconst dir = `/data/media/R${j.release_id}`; const tag = `v${j.version}_job${j.id}`;\nconst path = { voice: `${dir}/scenes/voice${j.idx}_${tag}.wav`, image: `${dir}/scenes/image${j.idx}_${tag}.jpg`,\n  music: `${dir}/audio/music_${tag}.mp3`, cover: `${dir}/cover/cover_${tag}.jpg` }[j.kind];\nconst label = { voice: 'озвучка · сцена ' + j.idx, image: 'картинка · сцена ' + j.idx, music: 'музыка', cover: 'обложка' }[j.kind];\nconst route = !problem ? 0 : (attempts <= (s.max_gen_retries ?? 1) ? 1 : 2);\nreturn [{ json: { route, problem, cost, attempts, kind: j.kind, label: label + ' · ' + j.model, transcript,\n  save: { kind: j.kind, path, chunks, b64: image, width: 1080, height: 1920 } } }];"
+   }
+  },
+  {
+   "id": "353db6e2-008d-590d-a6fd-60debdb45859",
+   "name": "Затраты",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "xp3BQoW6nmPq03JL"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Задача').first().json.release_id }}",
+      "item": "={{ $json.label }}",
+      "usd": "={{ $json.cost }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "item",
+       "displayName": "item",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "usd",
+       "displayName": "usd",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "eec9dc01-5067-506a-8c7e-cc978998560d",
+   "name": "→ Результат",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: $('Разбор').first().json }];"
+   }
+  },
+  {
+   "id": "dfffb7e6-cfe6-5f2b-90c8-bedf00350360",
+   "name": "Ответ модели",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "5c836b60-915e-50db-8076-e04a39126a70",
+   "name": "Сохранить файл",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2160,
+    -190
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media-tools:8080/save_asset",
+    "options": {
+     "timeout": 120000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($('Разбор').first().json.save) }}"
+   }
+  },
+  {
+   "id": "8edfa36f-1970-5ed4-baf3-5ef1f0e6007e",
+   "name": "Проверка файла",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2400,
+    -190
+   ],
+   "parameters": {
+    "jsCode": "const p = $('Разбор').first().json; const f = $input.first().json; const s = $('Настройки').first().json;\nconst j = $('Задача').first().json;\nlet problem = '';\nif (!f.path) problem = 'Файл не сохранён: ' + String((f.error && (f.error.message || f.error)) || '').slice(0, 300);\nelse if (j.kind === 'voice') {\n  // the model sometimes keeps talking or humming after the text: the scene must stay close to its spoken length\n  const expected = (String(j.prompt).match(/\\S+/g) || []).length / (s.words_per_minute || 150) * 60;\n  if (f.duration > expected * 2 + 3) problem = `Озвучка ${f.duration} с вместо ≈${Math.round(expected)} с`;\n}\nconst route = !problem ? 0 : (p.attempts <= (s.max_gen_retries ?? 1) ? 1 : 2);\nreturn [{ json: { route, problem, attempts: p.attempts, path: f.path || '', duration: Number(f.duration || 0) } }];"
+   }
+  },
+  {
+   "id": "4afde230-ab7a-5444-98bd-e45e9c3ac2a0",
+   "name": "Файл в норме?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2640,
+    -190
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "0be3fe6c-15ff-5940-b415-74bc942a3df4",
+   "name": "Готово",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2880,
+    -190
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "UMn6cFGhz5IF0tl7"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Задача').first().json.id }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "status": "done",
+      "output_path": "={{ $json.path }}",
+      "duration_s": "={{ $json.duration }}",
+      "cost_usd": "={{ $('Разбор').first().json.cost }}",
+      "attempts": "={{ $json.attempts }}",
+      "error": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "status",
+       "displayName": "status",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "output_path",
+       "displayName": "output_path",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "duration_s",
+       "displayName": "duration_s",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "cost_usd",
+       "displayName": "cost_usd",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "attempts",
+       "displayName": "attempts",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "error",
+       "displayName": "error",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "42177d88-bc8f-5b0c-8f40-d1a3227f1c79",
+   "name": "Повтор",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "UMn6cFGhz5IF0tl7"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Задача').first().json.id }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "status": "retry",
+      "attempts": "={{ $json.attempts }}",
+      "error": "={{ $json.problem }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "status",
+       "displayName": "status",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "attempts",
+       "displayName": "attempts",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "error",
+       "displayName": "error",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "db82569d-1efb-5579-b3da-63e15938ce85",
+   "name": "Сбой",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2880,
+    190
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "UMn6cFGhz5IF0tl7"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Задача').first().json.id }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "status": "failed",
+      "attempts": "={{ $json.attempts }}",
+      "cost_usd": "={{ $('Разбор').first().json.cost }}",
+      "error": "={{ $json.problem }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "status",
+       "displayName": "status",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "attempts",
+       "displayName": "attempts",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "cost_usd",
+       "displayName": "cost_usd",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "error",
+       "displayName": "error",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "7963a359-440b-59f9-8009-c94fc06bd760",
+   "name": "Итог",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "executeOnce": true,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const p = $('Разбор').first().json;\nconst f = $('Проверка файла').isExecuted ? $('Проверка файла').first().json : null;\nconst ok = p.route === 0 && !!f && f.route === 0;\nreturn [{ json: { job_id: $('Задача').first().json.id, kind: p.kind, ok, path: ok ? f.path : '',\n  error: ok ? '' : (p.route !== 0 ? p.problem : f.problem) } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройки": {
+   "main": [
+    [
+     {
+      "node": "Задача",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Задача": {
+   "main": [
+    [
+     {
+      "node": "Запрос",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Запрос": {
+   "main": [
+    [
+     {
+      "node": "OpenRouter",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenRouter": {
+   "main": [
+    [
+     {
+      "node": "Разбор",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Разбор": {
+   "main": [
+    [
+     {
+      "node": "Затраты",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Затраты": {
+   "main": [
+    [
+     {
+      "node": "→ Результат",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ Результат": {
+   "main": [
+    [
+     {
+      "node": "Ответ модели",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ответ модели": {
+   "main": [
+    [
+     {
+      "node": "Сохранить файл",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Повтор",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Сбой",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сохранить файл": {
+   "main": [
+    [
+     {
+      "node": "Проверка файла",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Проверка файла": {
+   "main": [
+    [
+     {
+      "node": "Файл в норме?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Файл в норме?": {
+   "main": [
+    [
+     {
+      "node": "Готово",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Повтор",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Сбой",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Готово": {
+   "main": [
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Повтор": {
+   "main": [
+    [
+     {
+      "node": "Запрос",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сбой": {
+   "main": [
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

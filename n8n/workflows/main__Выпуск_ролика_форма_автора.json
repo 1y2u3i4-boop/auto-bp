@@ -1,0 +1,4368 @@
+{
+ "name": "▶️ Выпуск ролика (форма автора)",
+ "nodes": [
+  {
+   "id": "785d72b7-b638-57be-a2af-255ca40bf830",
+   "name": "Новый выпуск",
+   "webhookId": "bb3960e2-46d7-5ad4-a86e-d8750de7299c",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.7,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "formTitle": "Новый выпуск ролика",
+    "formDescription": "Опишите тему. Жанр, стиль, голос и модели берутся из таблицы settings (база правил канала).",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Тема",
+       "fieldType": "textarea",
+       "requiredField": true,
+       "placeholder": "О чём ролик"
+      },
+      {
+       "fieldLabel": "Пожелания",
+       "fieldType": "textarea",
+       "placeholder": "Необязательно: акценты, формат, что обязательно упомянуть"
+      }
+     ]
+    },
+    "options": {
+     "path": "new-release",
+     "appendAttribution": false,
+     "buttonLabel": "Запустить"
+    }
+   }
+  },
+  {
+   "id": "cb213409-5d0e-585e-bf7b-50c929c6c882",
+   "name": "Настройки",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MNZ8Bqv03fS9mp0X"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "_": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "_",
+       "displayName": "_",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "b0c22532-60c8-5f84-a16b-bdf931f7b9d4",
+   "name": "Создать карточку",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "topic": "={{ $('Новый выпуск').first().json['Тема'] }}",
+      "wishes": "={{ $('Новый выпуск').first().json['Пожелания'] || '' }}",
+      "status": "Зарегистрирован",
+      "stage": "1. Регистрация",
+      "thesis": "",
+      "script_version": "={{ 0 }}",
+      "revisions": "={{ 0 }}",
+      "cost_usd": "={{ 0 }}",
+      "folder": "",
+      "form_url": "={{ $execution.resumeFormUrl || '' }}",
+      "started_at": "={{ $now.toISO() }}",
+      "close_reason": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "topic",
+       "displayName": "topic",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "wishes",
+       "displayName": "wishes",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "status",
+       "displayName": "status",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "thesis",
+       "displayName": "thesis",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "script_version",
+       "displayName": "script_version",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "revisions",
+       "displayName": "revisions",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "cost_usd",
+       "displayName": "cost_usd",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "folder",
+       "displayName": "folder",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "form_url",
+       "displayName": "form_url",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "started_at",
+       "displayName": "started_at",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "dateTime",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "close_reason",
+       "displayName": "close_reason",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "a10d216b-a6e7-55a0-8c27-c21e39212358",
+   "name": "Папки выпуска",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media-tools:8080/mkdir",
+    "options": {
+     "timeout": 120000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ paths: ['evidence', 'script', 'scenes', 'audio', 'cover', 'video', 'package'].map(x => '/data/media/R' + $json.id + '/' + x) }) }}"
+   }
+  },
+  {
+   "id": "2f52f7f8-e2ee-5e12-a1c8-4ac72e52b81b",
+   "name": "Журнал: старт",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "stage": "1. Регистрация",
+      "event": "Выпуск зарегистрирован",
+      "details": "={{ $('Создать карточку').first().json.topic }}",
+      "patch": "={{ ({ folder: '/data/media/R' + $('Создать карточку').first().json.id }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "ba0bf84d-a329-51bd-9d00-ae6a69833a5b",
+   "name": "→ Проверка фактов",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { comment: String($json.comment || '') } }];"
+   }
+  },
+  {
+   "id": "07d269d7-c5cf-5d9c-b4ae-d442d7439c9c",
+   "name": "Проверка фактов",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "2o42cx2v4UjIzJPf"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "topic": "={{ $('Создать карточку').first().json.topic }}",
+      "wishes": "={{ $('Создать карточку').first().json.wishes }}",
+      "comment": "={{ $json.comment }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "topic",
+       "displayName": "topic",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "wishes",
+       "displayName": "wishes",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "comment",
+       "displayName": "comment",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "4cbaed89-eafe-58cf-aab0-4ddfe88b1667",
+   "name": "Страница: тезис",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\nconst RID = $('Создать карточку').first().json.id;\nconst F = 'http://localhost:8013/files/';\nconst rel = p => encodeURI(String(p || '').replace('/data/media/', ''));\nconst radio = (opts) => ({ fieldLabel: 'Решение', fieldType: 'radio', requiredField: true, fieldOptions: { values: opts.map(o => ({ option: o })) } });\n\nconst r = $input.first().json;\nif (r.error) return [{ json: { route: 1, stage: 'fact', error: errText(r.error) } }];\nconst icon = { supported: '✅', partial: '⚠️', unsupported: '❌', contradicted: '⛔' };\nconst label = { supported: 'подтверждено', partial: 'подтверждено с оговоркой', unsupported: 'не подтверждено', contradicted: 'опровергается' };\nconst claims = r.claims || [];\nconst items = claims.map(c => `<li>${icon[c.verdict] || '•'} <b>${esc(c.text)}</b> — ${label[c.verdict] || c.verdict}`\n  + (c.original && c.original !== c.text ? `<br><small>Было: ${esc(c.original)}</small>` : '')\n  + (c.note ? `<br><small>${esc(c.note)}</small>` : '')\n  + (c.caveat ? `<br><small>Оговорка: ${esc(c.caveat)}</small>` : '')\n  + (c.sources.length ? '<br><small>' + c.sources.map(s => `<a href=\"${esc(s.url)}\" target=\"_blank\">${esc(s.title || s.url)}</a>`).join(' · ') + '</small>' : '')\n  + '</li>').join('');\nconst good = claims.filter(c => ['supported', 'partial'].includes(c.verdict)).length;\nconst st = r.structure || {};\nconst html = `<h3>Тезис</h3><p>${esc(r.thesis_ru)}</p><p><i>${esc(r.thesis)}</i></p>`\n  + `<p><small>Hook: ${esc(st.hook)}<br>Основная часть: ${esc(st.main)}<br>Вывод: ${esc(st.takeaway)}</small></p>`\n  + (claims.length ? `<h3>Утверждения и источники</h3><ol>${items}</ol>` : '<p>Фактических утверждений нет — проверять нечего.</p>')\n  + `<p><b>${r.ok ? 'Автопроверка пройдена' : 'Автопроверка не пройдена: есть неподтверждённые утверждения, выпуск приостановлен'}</b> (подтверждено ${good} из ${claims.length}).</p>`;\nconst opts = r.ok ? ['Подтвердить тезис', 'Уточнить тезис', 'Отказаться от темы'] : ['Уточнить тезис', 'Отказаться от темы'];\nconst page = [{ fieldType: 'html', html }, radio(opts),\n  { fieldLabel: 'Комментарий', fieldType: 'textarea', placeholder: 'Что уточнить, сузить или поменять' }];\nreturn [{ json: { route: 0, page: JSON.stringify(page), title: `R${RID} · Тезис и проверка фактов (v${r.version})`, html, options: opts } }];"
+   }
+  },
+  {
+   "id": "2bbd1894-d44e-598f-a824-0449a26c10d5",
+   "name": "Тезис готов?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "f82648a6-8e80-5697-8c47-b75a8a87fa51",
+   "name": "Согласование тезиса",
+   "webhookId": "a19567e5-3ee5-574f-b3fd-c9c80a82ee14",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    2160,
+    -190
+   ],
+   "parameters": {
+    "operation": "page",
+    "defineForm": "json",
+    "jsonOutput": "={{ $('Страница: тезис').first().json.page }}",
+    "options": {
+     "formTitle": "={{ $('Страница: тезис').first().json.title || 'Выпуск ролика' }}",
+     "formDescription": "={{ $('Страница: тезис').first().json.description || '' }}",
+     "buttonLabel": "Отправить"
+    }
+   }
+  },
+  {
+   "id": "680a5e00-f383-5d5d-8969-15f465c34dfc",
+   "name": "TG: тезис",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MIrYpD64FezL79kS"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "title": "={{ $('Страница: тезис').first().json.title }}",
+      "html": "={{ $('Страница: тезис').first().json.html }}",
+      "options": "={{ $('Страница: тезис').first().json.options || [] }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "title",
+       "displayName": "title",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "html",
+       "displayName": "html",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "options",
+       "displayName": "options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "653b3459-78de-554e-8ff8-af81af69aa84",
+   "name": "Решение по тезису",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const d = String($json['Решение'] || ''); const c = String($json['Комментарий'] || '').trim();\nif (!$('Страница: тезис').first().json.options.includes(d)) return [{ json: { route: 3 } }];\nif (d.startsWith('Подтвердить')) return [{ json: { route: 0 } }];\nif (d.startsWith('Уточнить')) return [{ json: { route: 1, comment: c || 'Сузь тезис: оставь только то, что надёжно подтверждается источниками.' } }];\nreturn [{ json: { route: 2, reason: 'Автор отказался от темы' + (c ? ': ' + c : '') } }];"
+   }
+  },
+  {
+   "id": "1c72b98d-0e8b-57c5-a5d0-78869f0415ba",
+   "name": "Тезис: решение",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2640,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 4,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "9c838389-0ebd-52e4-96e9-7126b47f8c17",
+   "name": "Журнал: тезис подтверждён",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    2880,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "stage": "",
+      "event": "Автор подтвердил тезис",
+      "details": "",
+      "patch": "={{ ({ status: 'Тезис подтверждён', stage: '3. Сценарий' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "27e4e157-546b-5551-a0c7-ec6ad486121c",
+   "name": "→ Сценарий",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { comment: String($json.comment || '') } }];"
+   }
+  },
+  {
+   "id": "79c65b93-3c30-59f6-8553-0fe70cb45224",
+   "name": "Сценарий",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    3360,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "ZaOckcDIUsa5Apxs"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "comment": "={{ $json.comment }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "comment",
+       "displayName": "comment",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "31653761-e651-50de-818a-2ce4855a4889",
+   "name": "Страница: сценарий",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3600,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\nconst RID = $('Создать карточку').first().json.id;\nconst F = 'http://localhost:8013/files/';\nconst rel = p => encodeURI(String(p || '').replace('/data/media/', ''));\nconst radio = (opts) => ({ fieldLabel: 'Решение', fieldType: 'radio', requiredField: true, fieldOptions: { values: opts.map(o => ({ option: o })) } });\n\nconst r = $input.first().json;\nif (r.error) return [{ json: { route: 1, stage: 'script', error: errText(r.error) } }];\nconst sc = r.script;\nconst segs = sc.segments.map(s => `<li><b>Сцена ${s.idx} · ≈${s.duration_s} с</b><br>🎙 ${esc(s.narration)}<br><small>🖼 ${esc(s.visual)}</small></li>`).join('');\nconst html = `<h3>${esc(sc.title)}</h3><ol>${segs}</ol>`\n  + `<p>Слов: ${sc.word_count}, оценка хронометража ≈ ${sc.est_duration_s} с. Текст обложки: «${esc(sc.cover_text)}».</p>`\n  + (sc.note_ru ? `<p><small>Комментарий агента: ${esc(sc.note_ru)}</small></p>` : '')\n  + (r.ok ? '<p><b>Автопроверки пройдены</b>: хронометраж, объём, только проверенные факты.</p>'\n          : `<p><b>Автопроверки не пройдены (${r.attempts} попытки):</b><br>${r.problems.map(esc).join('<br>')}</p>`);\nconst opts = r.ok ? ['Утвердить сценарий', 'Внести правки', 'Вернуться к тезису'] : ['Внести правки', 'Вернуться к тезису'];\nconst page = [{ fieldType: 'html', html }, radio(opts),\n  { fieldLabel: 'Комментарий', fieldType: 'textarea', placeholder: 'Правки к тексту или что поменять в тезисе' }];\nreturn [{ json: { route: 0, page: JSON.stringify(page), title: `R${RID} · Сценарий v${r.version}`, html, options: opts } }];"
+   }
+  },
+  {
+   "id": "65881cfe-a18a-5c18-aff5-8b8adfd11535",
+   "name": "Сценарий готов?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    3840,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "9b502708-ba6d-504a-81e1-62c5e9fbf246",
+   "name": "Согласование сценария",
+   "webhookId": "22846c78-6cce-5d24-9fba-1c72617e8700",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    4080,
+    -190
+   ],
+   "parameters": {
+    "operation": "page",
+    "defineForm": "json",
+    "jsonOutput": "={{ $('Страница: сценарий').first().json.page }}",
+    "options": {
+     "formTitle": "={{ $('Страница: сценарий').first().json.title || 'Выпуск ролика' }}",
+     "formDescription": "={{ $('Страница: сценарий').first().json.description || '' }}",
+     "buttonLabel": "Отправить"
+    }
+   }
+  },
+  {
+   "id": "7fda75e3-ffb2-5419-9edc-8fd3d481bbbb",
+   "name": "TG: сценарий",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    4080,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MIrYpD64FezL79kS"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "title": "={{ $('Страница: сценарий').first().json.title }}",
+      "html": "={{ $('Страница: сценарий').first().json.html }}",
+      "options": "={{ $('Страница: сценарий').first().json.options || [] }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "title",
+       "displayName": "title",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "html",
+       "displayName": "html",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "options",
+       "displayName": "options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "d76fec12-0677-5c0f-a824-f7ec8a3742e2",
+   "name": "Решение по сценарию",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4320,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const d = String($json['Решение'] || ''); const c = String($json['Комментарий'] || '').trim();\nif (!$('Страница: сценарий').first().json.options.includes(d)) return [{ json: { route: 3 } }];\nif (d.startsWith('Утвердить')) return [{ json: { route: 0 } }];\nif (d.startsWith('Внести')) return [{ json: { route: 1, comment: c || 'Сделай текст короче и понятнее.' } }];\nreturn [{ json: { route: 2, comment: c || 'Пересмотри тезис.' } }];"
+   }
+  },
+  {
+   "id": "546cdd8a-f6f2-5405-a5db-c674274703c6",
+   "name": "Сценарий: решение",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    4560,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 4,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "c15d60a1-465f-5157-ade9-4eea373cf4b4",
+   "name": "Утвердить сценарий",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    4800,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Создать карточку').first().json.id }}"
+      },
+      {
+       "keyName": "kind",
+       "condition": "eq",
+       "keyValue": "script"
+      },
+      {
+       "keyName": "version",
+       "condition": "eq",
+       "keyValue": "={{ $('Сценарий').first().json.version }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "approved": "={{ true }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "approved",
+       "displayName": "approved",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "e4f26278-bbc1-5c4d-9a96-a25b9f325107",
+   "name": "Журнал: сценарий утверждён",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    5040,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "stage": "",
+      "event": "={{ 'Сценарий v' + $('Сценарий').first().json.version + ' утверждён' }}",
+      "details": "",
+      "patch": "={{ ({ status: 'Сценарий утверждён', stage: '4. Производство' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "9894dca9-48c1-5ea3-8895-45e027c4f6f3",
+   "name": "→ Производство",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5280,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const j = $json; const clips = Array.isArray(j.clips) ? j.clips.map(Number) : [];\nreturn [{ json: { clips, all_clips: j.all_clips !== undefined ? !!j.all_clips : clips.length === 0,\n  cover: j.cover === undefined ? true : !!j.cover, feedback: j.feedback || '', auto_round: j.auto_round || 0,\n  texts_feedback: j.texts_feedback || '' } }];"
+   }
+  },
+  {
+   "id": "ff67eb30-bf09-555c-bf42-6528461b1ea0",
+   "name": "Журнал: производство",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    5520,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "stage": "",
+      "event": "Запуск генерации",
+      "details": "={{ JSON.stringify($json) }}",
+      "patch": "={{ ({ status: 'Производство', stage: '4. Производство' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "a444b494-c68b-5b4e-a23d-1b0451309995",
+   "name": "Генерация",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    5760,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "ZJmtPB6mpVuVyYt6"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "clips": "={{ $('→ Производство').first().json.clips }}",
+      "all_clips": "={{ $('→ Производство').first().json.all_clips }}",
+      "cover": "={{ $('→ Производство').first().json.cover }}",
+      "feedback": "={{ $('→ Производство').first().json.feedback }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "clips",
+       "displayName": "clips",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      },
+      {
+       "id": "all_clips",
+       "displayName": "all_clips",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "boolean",
+       "removed": false
+      },
+      {
+       "id": "cover",
+       "displayName": "cover",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "boolean",
+       "removed": false
+      },
+      {
+       "id": "feedback",
+       "displayName": "feedback",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "d9b9c135-d1e5-590b-bb67-72f1490b6989",
+   "name": "Генерация: итог",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    6000,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\n\nconst r = $input.first().json;\nif (r.error) return [{ json: { route: 2, stage: 'production', error: errText(r.error) } }];\nif (!r.ok) return [{ json: { route: 1, failures: r.failures || [] } }];\nreturn [{ json: { route: 0 } }];"
+   }
+  },
+  {
+   "id": "150b767e-5a29-54b5-b915-126b40ec56f4",
+   "name": "Генерация удалась?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    6240,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "15000f2d-e8fd-5d6e-80b4-e22178041322",
+   "name": "Сборка и контроль",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    6480,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "sfdiK2NyfU10BQ6Y"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "71271f72-9ac2-5019-af78-273594abcaf3",
+   "name": "Автоконтроль",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    6720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\n\nconst r = $input.first().json;\nif (r.error) return [{ json: { route: 2, stage: 'assemble', error: errText(r.error) } }];\nconst s = $('Настройки').first().json; const p = $('→ Производство').first().json;\nconst limit = s.max_auto_regen === undefined ? 1 : Number(s.max_auto_regen);\nif (!r.ok && (r.regen_clips || []).length && p.auto_round < limit)\n  return [{ json: { route: 1, clips: r.regen_clips, all_clips: false, cover: false, feedback: r.feedback,\n    auto_round: p.auto_round + 1, texts_feedback: p.texts_feedback } }];\nreturn [{ json: { route: 0, feedback: p.texts_feedback || '' } }];"
+   }
+  },
+  {
+   "id": "f801b958-aa82-54cd-b61e-8c15a5223a56",
+   "name": "Контроль: дальше",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    6960,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "fea401f0-b335-5b80-9481-fcf169b6c086",
+   "name": "Страница: генерация",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    6480,
+    380
+   ],
+   "parameters": {
+    "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\nconst RID = $('Создать карточку').first().json.id;\nconst F = 'http://localhost:8013/files/';\nconst rel = p => encodeURI(String(p || '').replace('/data/media/', ''));\nconst radio = (opts) => ({ fieldLabel: 'Решение', fieldType: 'radio', requiredField: true, fieldOptions: { values: opts.map(o => ({ option: o })) } });\n\nconst f = $json.failures || [];\nconst name = x => ({ voice: 'Озвучка сцены ' + x.idx, image: 'Картинка сцены ' + x.idx, cover: 'Обложка' })[x.kind] || 'Входные данные';\nconst html = '<h3>Генерация не удалась</h3><ul>' + f.map(x => `<li>${esc(name(x))}: ${esc(x.status)} — ${esc(x.error)}</li>`).join('') + '</ul>'\n  + '<p><small>Если не хватает данных, поправьте таблицу settings в n8n и нажмите «Повторить».</small></p>';\nconst opts = ['Повторить генерацию', 'Остановить выпуск'];\nconst page = [{ fieldType: 'html', html }, radio(opts)];\nreturn [{ json: { page: JSON.stringify(page), title: `R${RID} · Проблема с генерацией`, failures: f, html, options: opts } }];"
+   }
+  },
+  {
+   "id": "9fabfb0d-87bd-5457-ad1a-a669e5822ec0",
+   "name": "Проблема с генерацией",
+   "webhookId": "ad3e81e9-47dd-51f2-b1c6-fb543e1faebf",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    6720,
+    570
+   ],
+   "parameters": {
+    "operation": "page",
+    "defineForm": "json",
+    "jsonOutput": "={{ $('Страница: генерация').first().json.page }}",
+    "options": {
+     "formTitle": "={{ $('Страница: генерация').first().json.title || 'Выпуск ролика' }}",
+     "formDescription": "={{ $('Страница: генерация').first().json.description || '' }}",
+     "buttonLabel": "Отправить"
+    }
+   }
+  },
+  {
+   "id": "b9d4d65f-8617-5196-99b6-cb0230ea3d83",
+   "name": "TG: генерация",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    6720,
+    380
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MIrYpD64FezL79kS"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "title": "={{ $('Страница: генерация').first().json.title }}",
+      "html": "={{ $('Страница: генерация').first().json.html }}",
+      "options": "={{ $('Страница: генерация').first().json.options || [] }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "title",
+       "displayName": "title",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "html",
+       "displayName": "html",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "options",
+       "displayName": "options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "948910be-050d-5713-81b7-b8b9035b4cf5",
+   "name": "Решение по генерации",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    6960,
+    380
+   ],
+   "parameters": {
+    "jsCode": "const f = $('Страница: генерация').first().json.failures; const p = $('→ Производство').first().json;\nif (!$('Страница: генерация').first().json.options.includes(String($json['Решение'] || ''))) return [{ json: { route: 2 } }];\nif (!String($json['Решение'] || '').startsWith('Повторить')) return [{ json: { route: 1, reason: 'Остановлено после сбоя генерации' } }];\nconst inputIssue = f.some(x => x.kind === 'input');\nreturn [{ json: { route: 0, clips: inputIssue ? p.clips : [...new Set(f.filter(x => ['voice', 'image'].includes(x.kind)).map(x => x.idx))],\n  all_clips: inputIssue ? p.all_clips : false, cover: inputIssue ? p.cover : f.some(x => x.kind === 'cover'),\n  feedback: p.feedback, auto_round: p.auto_round, texts_feedback: p.texts_feedback } }];"
+   }
+  },
+  {
+   "id": "439b3214-6150-5c16-991d-78a2ba110481",
+   "name": "Генерация: решение",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    7200,
+    380
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "84d03c77-080a-5840-b601-39c30f1c302a",
+   "name": "→ Тексты",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    7200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { feedback: String($json.feedback || '') } }];"
+   }
+  },
+  {
+   "id": "42c5a54b-db1a-50fe-ba2b-ff88064a0f7d",
+   "name": "Тексты",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    7440,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "2KSFJ8uY6Dlzh6Xq"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "feedback": "={{ $json.feedback }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "feedback",
+       "displayName": "feedback",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "1af5fb18-a4bc-5779-8542-313f47e1c506",
+   "name": "Пакет",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    7680,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\n\nconst r = $input.first().json;\nif (r.error) return [{ json: { route: 1, stage: 'texts', error: errText(r.error) } }];\nconst rid = $('Создать карточку').first().json.id; const qc = $('Сборка и контроль').first().json;\nconst pkg = { release_id: rid, rev: qc.rev, video: qc.video_path, cover: qc.cover_path, duration_s: qc.duration,\n  texts: r.texts, text_problems: r.problems || [], sources: r.sources || [],\n  qc: { ok: qc.ok, checks: qc.checks, issues: qc.issues, transcript: qc.transcript, notes: qc.qc_notes } };\nreturn [{ json: { route: 0, pkg, path: `/data/media/R${rid}/package/package_r${qc.rev}.json` } }];"
+   }
+  },
+  {
+   "id": "953b52f2-16b4-5163-9190-ba2b7e989a70",
+   "name": "Пакет собран?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    7920,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "6d2901d9-ddda-552c-9b7c-8255ceced930",
+   "name": "Сохранить пакет",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    8160,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media-tools:8080/write_json",
+    "options": {
+     "timeout": 120000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ path: $json.path, data: $json.pkg }) }}"
+   }
+  },
+  {
+   "id": "2c1c1eb1-a399-5e19-ad47-de7b6269e2a4",
+   "name": "Версия пакета",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    8400,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "kind": "package",
+      "version": "={{ $('Пакет').first().json.pkg.rev }}",
+      "path": "={{ $('Пакет').first().json.path }}",
+      "summary": "={{ (($('Пакет').first().json.pkg.texts || {}).youtube || {}).title || '' }}",
+      "approved": "={{ false }}",
+      "content": "={{ JSON.stringify($('Пакет').first().json.pkg) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "kind",
+       "displayName": "kind",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "version",
+       "displayName": "version",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "path",
+       "displayName": "path",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "summary",
+       "displayName": "summary",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "approved",
+       "displayName": "approved",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "content",
+       "displayName": "content",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "06262cbd-fd51-5796-aaed-d9d1113725fb",
+   "name": "Затраты",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    8640,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "xp3BQoW6nmPq03JL"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Создать карточку').first().json.id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "551b6003-c7ec-5eef-bedb-e549952353d1",
+   "name": "Журнал: пакет",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    8880,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "stage": "",
+      "event": "Пакет на согласовании",
+      "details": "",
+      "patch": "={{ ({ status: 'Пакет на согласовании', stage: '5. Сборка и приёмка', cost_usd: Math.round($('Затраты').all().reduce((a, x) => a + Number(x.json.usd || 0), 0) * 100) / 100 }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "e59846dc-1e4b-5e24-852b-a1167b2efb58",
+   "name": "Страница: пакет",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    9120,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\nconst RID = $('Создать карточку').first().json.id;\nconst F = 'http://localhost:8013/files/';\nconst rel = p => encodeURI(String(p || '').replace('/data/media/', ''));\nconst radio = (opts) => ({ fieldLabel: 'Решение', fieldType: 'radio', requiredField: true, fieldOptions: { values: opts.map(o => ({ option: o })) } });\n\nconst p = $('Пакет').first().json.pkg; const t = p.texts || {};\nconst yt = t.youtube || {}, tt = t.tiktok || {}, ig = t.instagram || {};\nconst tags = a => (a || []).join(' ');\nconst cost = $('Затраты').all().reduce((a, x) => a + Number(x.json.usd || 0), 0);\nconst checks = (p.qc.checks || []).map(c => `${c.ok ? '✅' : (c.critical ? '❌' : '⚠️')} ${esc(c.check)}: ${esc(c.details)}`).join('<br>');\nconst issues = (p.qc.issues || []).map(x => `${x.critical ? '❌' : '⚠️'} ${esc(x.source)}${x.t !== undefined ? ' (' + x.t + ' с)' : ''}: ${esc(x.text)}`).join('<br>') || 'нет';\nconst html = `<h3>Ролик</h3><p>▶️ <a href=\"${F + rel(p.video)}\" target=\"_blank\">Открыть видео</a> (${p.duration_s} с) · `\n  + (p.cover ? `🖼 <a href=\"${F + rel(p.cover)}\" target=\"_blank\">Открыть обложку</a>` : 'обложки нет') + '</p>'\n  + `<h3>Контроль качества ${p.qc.ok ? '✅' : '❌'}</h3><p><small>${checks}</small></p><p><small>Замечания: ${issues}</small></p>`\n  + (p.qc.notes ? `<p><small>ИИ-контроль: ${esc(p.qc.notes)}</small></p>` : '')\n  + `<h3>YouTube Shorts</h3><p><b>${esc(yt.title)}</b><br>${esc(yt.description).replace(/\\n/g, '<br>')}<br>${esc(tags(yt.hashtags))}</p>`\n  + `<h3>TikTok</h3><p>${esc(tt.caption)}<br>${esc(tags(tt.hashtags))}</p>`\n  + `<h3>Instagram Reels</h3><p>${esc(ig.caption)}<br>${esc(tags(ig.hashtags))}</p>`\n  + `<p><small>Маркировка ИИ: ${esc(t.ai_disclosure)}</small></p>`\n  + (p.sources.length ? '<h3>Источники</h3><p><small>' + p.sources.map(s => `<a href=\"${esc(s.url)}\" target=\"_blank\">${esc(s.title || s.url)}</a>`).join('<br>') + '</small></p>' : '')\n  + (p.text_problems.length ? `<p><small>Проверка текстов: ${p.text_problems.map(esc).join('; ')}</small></p>` : '')\n  + `<p><small>Затраты на выпуск: $${cost.toFixed(2)}</small></p>`;\nconst opts = ['Утвердить публикацию', 'Вернуть с замечаниями'];\nconst page = [{ fieldType: 'html', html }, radio(opts),\n  { fieldLabel: 'Замечания', fieldType: 'textarea', placeholder: 'Что исправить: видео (с таймкодом), обложка, тексты' }];\nconst files = [{ type: 'video', path: p.video }, { type: 'photo', path: p.cover }].filter(x => x.path);\nreturn [{ json: { page: JSON.stringify(page), title: `R${RID} · Публикационный пакет r${p.rev}`, html, options: opts, files } }];"
+   }
+  },
+  {
+   "id": "5a39ef09-a548-55f8-8d17-0e2d8942ea6c",
+   "name": "Согласование пакета",
+   "webhookId": "22287416-8017-52b5-8cc8-087c08d04580",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    9360,
+    -190
+   ],
+   "parameters": {
+    "operation": "page",
+    "defineForm": "json",
+    "jsonOutput": "={{ $('Страница: пакет').first().json.page }}",
+    "options": {
+     "formTitle": "={{ $('Страница: пакет').first().json.title || 'Выпуск ролика' }}",
+     "formDescription": "={{ $('Страница: пакет').first().json.description || '' }}",
+     "buttonLabel": "Отправить"
+    }
+   }
+  },
+  {
+   "id": "c6d9dc50-6a4b-51e3-8d6c-d610a32a01c3",
+   "name": "TG: пакет",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    9360,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MIrYpD64FezL79kS"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "title": "={{ $('Страница: пакет').first().json.title }}",
+      "html": "={{ $('Страница: пакет').first().json.html }}",
+      "options": "={{ $('Страница: пакет').first().json.options || [] }}",
+      "files": "={{ $('Страница: пакет').first().json.files || [] }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "title",
+       "displayName": "title",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "html",
+       "displayName": "html",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "options",
+       "displayName": "options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      },
+      {
+       "id": "files",
+       "displayName": "files",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "df505f6d-0359-5790-9649-04666e689abb",
+   "name": "Решение по пакету",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    9600,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const d = String($json['Решение'] || ''); const c = String($json['Замечания'] || '').trim();\nif (!$('Страница: пакет').first().json.options.includes(d)) return [{ json: { route: 2 } }];\nif (d.startsWith('Утвердить')) return [{ json: { route: 0 } }];\nreturn [{ json: { route: 1, comment: c || 'Улучши тексты для площадок.' } }];"
+   }
+  },
+  {
+   "id": "4f4f4668-65e9-50b2-a1d2-4bcd758d400d",
+   "name": "Пакет: решение",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    9840,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "5b725b89-8b7a-5c59-9fe5-32c382fe9d65",
+   "name": "Карточка сейчас",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    10080,
+    380
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Создать карточку').first().json.id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "32ef628f-d8f2-5488-80d6-db3d081a54c5",
+   "name": "Промпт: замечания",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    10320,
+    380
+   ],
+   "parameters": {
+    "jsCode": "const fill = (t, v) => t.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined ? String(v[k]) : m));\nconst p = $('Пакет').first().json.pkg; const sc = $('Сценарий').first().json.script;\nconst tl = $('Сборка и контроль').first().json.timeline || [];\nconst ranges = tl.map(x => `сцена ${x.idx}: ${x.start}–${x.end} с`).join('; ');\nconst user = JSON.stringify({ author_remarks: $('Решение по пакету').first().json.comment,\n  narration: sc.segments.map(x => ({ scene: x.idx, text: x.narration })), cover_text: sc.cover_text, current_texts: p.texts }, null, 1);\nreturn [{ json: { system: fill(\"Ты — ИИ-агент приёмки. Автор вернул публикационный пакет ролика с замечаниями. Разложи замечания по исполнителям.\\nРолик собран из сцен (картинка + озвучка), сцены и их таймкоды: {clip_ranges}.\\n- redo_script = true, если меняются текст озвучки, смысл или факты; script_comments — конкретные правки. В этом случае сцены и обложка пересоздадутся после нового утверждения сценария, отдельно их не помечай.\\n- redo_clips — номера сцен, у которых надо перегенерировать картинку или озвучку по замечаниям (по таймкодам); clip_feedback — что исправить в картинке, по-английски, для генератора изображений.\\n- redo_cover и cover_feedback (по-английски) — замечания к обложке.\\n- redo_texts и texts_feedback — замечания к текстам площадок.\\nsummary_ru — коротко для автора, что будет переделано.\", { clip_ranges: ranges }), user } }];"
+   }
+  },
+  {
+   "id": "7adcdf09-643f-5285-ac24-2fa0ce56468f",
+   "name": "Разбор замечаний",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    10560,
+    380
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "3sBTmrSSBlBhwhUk"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "model": "={{ $('Настройки').first().json.llm_model }}",
+      "system": "={{ $json.system }}",
+      "user": "={{ $json.user }}",
+      "schema": "={{ {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"redo_script\", \"script_comments\", \"redo_clips\", \"clip_feedback\", \"redo_cover\", \"cover_feedback\", \"redo_texts\", \"texts_feedback\", \"summary_ru\"], \"properties\": {\"redo_script\": {\"type\": \"boolean\"}, \"script_comments\": {\"type\": \"string\"}, \"redo_clips\": {\"type\": \"array\", \"items\": {\"type\": \"number\"} }, \"clip_feedback\": {\"type\": \"string\"}, \"redo_cover\": {\"type\": \"boolean\"}, \"cover_feedback\": {\"type\": \"string\"}, \"redo_texts\": {\"type\": \"boolean\"}, \"texts_feedback\": {\"type\": \"string\"}, \"summary_ru\": {\"type\": \"string\"} } } }}",
+      "schema_name": "triage",
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "purpose": "разбор замечаний"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "model",
+       "displayName": "model",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "system",
+       "displayName": "system",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "user",
+       "displayName": "user",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "schema",
+       "displayName": "schema",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      },
+      {
+       "id": "schema_name",
+       "displayName": "schema_name",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "purpose",
+       "displayName": "purpose",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "2d725413-cc15-537a-b4e3-279a70f2d6a6",
+   "name": "Журнал: возврат",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    10800,
+    380
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "stage": "",
+      "event": "Пакет возвращён с замечаниями",
+      "details": "={{ $('Решение по пакету').first().json.comment }}",
+      "patch": "={{ ({ revisions: ($('Карточка сейчас').first().json.revisions || 0) + 1, status: 'Доработка по замечаниям' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "aad5352d-352a-5ae8-8aed-974b7a989280",
+   "name": "Куда вернуть",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    11040,
+    380
+   ],
+   "parameters": {
+    "jsCode": "const t = $('Разбор замечаний').first().json; const d = t.data; const c = $('Решение по пакету').first().json.comment;\nif (!d) return [{ json: { route: 2, feedback: c } }];\nif (d.redo_script) return [{ json: { route: 0, comment: d.script_comments || c } }];\nif ((d.redo_clips || []).length || d.redo_cover)\n  return [{ json: { route: 1, clips: d.redo_clips || [], all_clips: false, cover: !!d.redo_cover,\n    feedback: [d.clip_feedback, d.cover_feedback].filter(Boolean).join('; '), auto_round: 0,\n    texts_feedback: d.redo_texts ? d.texts_feedback : '' } }];\nreturn [{ json: { route: 2, feedback: d.texts_feedback || c } }];"
+   }
+  },
+  {
+   "id": "52b49d1a-2554-5171-89eb-101b5b954a1b",
+   "name": "Вернуть на этап",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    11280,
+    380
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "2279e740-fafd-5c39-9f88-abb242b6287c",
+   "name": "Пакет утверждён",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    10080,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Создать карточку').first().json.id }}"
+      },
+      {
+       "keyName": "kind",
+       "condition": "eq",
+       "keyValue": "package"
+      },
+      {
+       "keyName": "version",
+       "condition": "eq",
+       "keyValue": "={{ $('Пакет').first().json.pkg.rev }}"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "approved": "={{ true }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "approved",
+       "displayName": "approved",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "4c983b3a-4115-51d2-be5e-2eef3db455bf",
+   "name": "Журнал: пакет утверждён",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    10320,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "stage": "",
+      "event": "Пакет утверждён автором",
+      "details": "",
+      "patch": "={{ ({ status: 'Пакет утверждён', stage: '6. Публикация' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "584383f2-4785-5d15-acae-dbbc60b964d6",
+   "name": "→ Публикация",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    10560,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: {} }];"
+   }
+  },
+  {
+   "id": "205a08bb-d363-5d71-a940-47161e3559dc",
+   "name": "Публикация на YouTube",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    10800,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "nmjuF5kZjrve7sdl"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "1e3cfbb5-3f7c-554f-a7c8-51770f96aabf",
+   "name": "Публикация: итог",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    11040,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\n\nconst r = $input.first().json;\nif (r.error && typeof r.error !== 'string') return [{ json: { route: 1, error: errText(r.error) } }];\nreturn [{ json: r.ok ? { route: 0 } : { route: 1, error: String(r.error || 'неизвестная ошибка') } }];"
+   }
+  },
+  {
+   "id": "bd61c505-b51b-51aa-853a-f019c4d0f987",
+   "name": "Опубликовано?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    11280,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "c34470e3-8a20-55a0-ab01-672331b09d81",
+   "name": "Страница: публикация",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    11280,
+    380
+   ],
+   "parameters": {
+    "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\nconst RID = $('Создать карточку').first().json.id;\nconst F = 'http://localhost:8013/files/';\nconst rel = p => encodeURI(String(p || '').replace('/data/media/', ''));\nconst radio = (opts) => ({ fieldLabel: 'Решение', fieldType: 'radio', requiredField: true, fieldOptions: { values: opts.map(o => ({ option: o })) } });\n\nconst html = `<h3>Не удалось загрузить ролик на YouTube</h3><p><small>${esc($json.error)}</small></p>`\n  + '<p>Проверьте подключение YouTube в n8n (Credentials → YouTube) и повторите. Или опубликуйте вручную — тексты будут на следующей странице.</p>';\nconst opts = ['Повторить загрузку', 'Опубликую вручную'];\nconst page = [{ fieldType: 'html', html }, radio(opts)];\nreturn [{ json: { page: JSON.stringify(page), title: `R${RID} · Проблема с публикацией`, html, options: opts } }];"
+   }
+  },
+  {
+   "id": "262e6f10-5d1b-5899-8b6c-2ae3051efcb9",
+   "name": "TG: публикация",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    11520,
+    380
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MIrYpD64FezL79kS"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "title": "={{ $('Страница: публикация').first().json.title }}",
+      "html": "={{ $('Страница: публикация').first().json.html }}",
+      "options": "={{ $('Страница: публикация').first().json.options || [] }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "title",
+       "displayName": "title",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "html",
+       "displayName": "html",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "options",
+       "displayName": "options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "cb687220-72bc-5623-bdf2-d36df0ce1973",
+   "name": "Проблема с публикацией",
+   "webhookId": "f0722603-1cf7-5f0b-b5d5-d7c55a06fa68",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    11760,
+    570
+   ],
+   "parameters": {
+    "operation": "page",
+    "defineForm": "json",
+    "jsonOutput": "={{ $('Страница: публикация').first().json.page }}",
+    "options": {
+     "formTitle": "={{ $('Страница: публикация').first().json.title || 'Выпуск ролика' }}",
+     "formDescription": "={{ $('Страница: публикация').first().json.description || '' }}",
+     "buttonLabel": "Отправить"
+    }
+   }
+  },
+  {
+   "id": "3dde849e-404d-549f-a205-db26a6fe64c3",
+   "name": "Решение по публикации",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    12000,
+    380
+   ],
+   "parameters": {
+    "jsCode": "const d = String($json['Решение'] || '');\nif (!$('Страница: публикация').first().json.options.includes(d)) return [{ json: { route: 2 } }];\nreturn [{ json: { route: d.startsWith('Повторить') ? 0 : 1 } }];"
+   }
+  },
+  {
+   "id": "1d660e42-9d37-5869-b1f5-4a60fab88d80",
+   "name": "Публикация: решение",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    12240,
+    380
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "7cdcd207-0db6-58b9-9547-32adedd34b40",
+   "name": "Журнал: вручную",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    12480,
+    380
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "stage": "",
+      "event": "Автор публикует вручную",
+      "details": "",
+      "patch": "={{ ({ status: 'Публикация вручную', stage: '6. Публикация' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "99d2076d-e5d9-59c3-a7e4-625e8ba91c9a",
+   "name": "Итоговая страница",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    11520,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\nconst RID = $('Создать карточку').first().json.id;\nconst F = 'http://localhost:8013/files/';\nconst rel = p => encodeURI(String(p || '').replace('/data/media/', ''));\nconst radio = (opts) => ({ fieldLabel: 'Решение', fieldType: 'radio', requiredField: true, fieldOptions: { values: opts.map(o => ({ option: o })) } });\n\nconst p = $('Пакет').first().json.pkg; const t = p.texts || {};\nconst yt = t.youtube || {}, tt = t.tiktok || {}, ig = t.instagram || {};\nconst tags = a => (a || []).join(' ');\nconst pub = $('Публикация на YouTube').isExecuted ? $('Публикация на YouTube').first().json : {};\nconst ytBlock = pub.ok\n  ? `<h3>YouTube ✅</h3><p>Ролик загружен: <a href=\"${esc(pub.url)}\" target=\"_blank\">${esc(pub.url)}</a> (${esc(pub.privacy)}), пометка ИИ-контента включена.</p>`\n    + (pub.privacy === 'private' ? '<p><small>Видимость private: пока Google не одобрил проект после аудита YouTube API, загрузки через API остаются приватными.</small></p>' : '')\n    + ((pub.warnings || []).length ? `<p><small>${pub.warnings.map(esc).join('<br>')}</small></p>` : '')\n    + `<p><small>Статистику через ${$('Настройки').first().json.stats_delay_h || 48} ч агент снимет сам и пришлёт в Telegram.</small></p>`\n  : `<h3>YouTube Shorts — вручную</h3><p><b>${esc(yt.title)}</b><br>${esc(yt.description).replace(/\\n/g, '<br>')}<br>${esc(tags(yt.hashtags))}</p>`\n    + '<p><small>При загрузке включите «Altered or synthetic content».</small></p>';\nconst html = `<h2>✅ R${RID}: пакет утверждён</h2>`\n  + `<p>▶️ <a href=\"${F + rel(p.video)}\" target=\"_blank\">Видео</a> · 🖼 <a href=\"${F + rel(p.cover)}\" target=\"_blank\">Обложка</a><br>`\n  + `<small>Все файлы выпуска: папка n8n/media/R${RID}</small></p>` + ytBlock\n  + '<h3>TikTok и Instagram — вручную</h3><p><small>Включите маркировку ИИ: TikTok — «AI-generated content», Instagram — «AI info».</small></p>'\n  + `<h3>TikTok</h3><p>${esc(tt.caption)}<br>${esc(tags(tt.hashtags))}</p>`\n  + `<h3>Instagram Reels</h3><p>${esc(ig.caption)}<br>${esc(tags(ig.hashtags))}</p>`;\nreturn [{ json: { html } }];"
+   }
+  },
+  {
+   "id": "f8f51991-3fc4-5c5e-8cb7-770ecb253ac8",
+   "name": "TG: пакет утверждён",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    11760,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MIrYpD64FezL79kS"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "title": "Пакет утверждён",
+      "html": "={{ $('Итоговая страница').first().json.html }}",
+      "options": "={{ [] }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "title",
+       "displayName": "title",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "html",
+       "displayName": "html",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "options",
+       "displayName": "options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "8477e80d-a3c2-5bc7-a2e2-31f6d79dc229",
+   "name": "Готово к публикации",
+   "webhookId": "3c80f614-41a4-5719-a5d8-83facb49904c",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    12000,
+    0
+   ],
+   "parameters": {
+    "operation": "completion",
+    "respondWith": "showText",
+    "responseText": "={{ $('Итоговая страница').first().json.html }}",
+    "options": {
+     "formTitle": "Пакет утверждён"
+    }
+   }
+  },
+  {
+   "id": "7519b596-bd28-51ea-a0b2-9fb19819a413",
+   "name": "Страница ошибки",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4800,
+    760
+   ],
+   "parameters": {
+    "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst errText = e => String((e && (e.message || e.description)) || e || 'неизвестная ошибка').slice(0, 800);\nconst RID = $('Создать карточку').first().json.id;\nconst F = 'http://localhost:8013/files/';\nconst rel = p => encodeURI(String(p || '').replace('/data/media/', ''));\nconst radio = (opts) => ({ fieldLabel: 'Решение', fieldType: 'radio', requiredField: true, fieldOptions: { values: opts.map(o => ({ option: o })) } });\n\nconst names = { fact: 'проверка фактов', script: 'сценарий', production: 'генерация', assemble: 'сборка и контроль', texts: 'тексты для площадок' };\nconst html = `<h3>Сбой на шаге «${esc(names[$json.stage] || $json.stage)}»</h3><p><small>${esc($json.error)}</small></p>`\n  + '<p>Подробности — в журнале запусков n8n. Можно повторить шаг или остановить выпуск.</p>';\nconst opts = ['Повторить шаг', 'Остановить выпуск'];\nconst page = [{ fieldType: 'html', html }, radio(opts)];\nreturn [{ json: { page: JSON.stringify(page), title: `R${RID} · Ошибка`, stage: $json.stage, error: $json.error, html, options: opts } }];"
+   }
+  },
+  {
+   "id": "34ff0d2c-1297-5896-af10-9ee56e681bf3",
+   "name": "Ошибка",
+   "webhookId": "ac20215c-e3b6-5989-9239-2b89c1969ece",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    5040,
+    950
+   ],
+   "parameters": {
+    "operation": "page",
+    "defineForm": "json",
+    "jsonOutput": "={{ $('Страница ошибки').first().json.page }}",
+    "options": {
+     "formTitle": "={{ $('Страница ошибки').first().json.title || 'Выпуск ролика' }}",
+     "formDescription": "={{ $('Страница ошибки').first().json.description || '' }}",
+     "buttonLabel": "Отправить"
+    }
+   }
+  },
+  {
+   "id": "995c1c0a-6e78-5be8-ab42-84fa0b2a64c0",
+   "name": "TG: ошибка",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    5040,
+    760
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MIrYpD64FezL79kS"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "title": "={{ $('Страница ошибки').first().json.title }}",
+      "html": "={{ $('Страница ошибки').first().json.html }}",
+      "options": "={{ $('Страница ошибки').first().json.options || [] }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "title",
+       "displayName": "title",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "html",
+       "displayName": "html",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "options",
+       "displayName": "options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "74d25b67-73c1-586e-805f-ac4b72bf3dac",
+   "name": "Решение по ошибке",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5280,
+    760
+   ],
+   "parameters": {
+    "jsCode": "const e = $('Страница ошибки').first().json;\nif (!e.options.includes(String($json['Решение'] || ''))) return [{ json: { route: 6 } }];\nif (!String($json['Решение'] || '').startsWith('Повторить')) return [{ json: { route: 5, reason: 'Остановлено после ошибки: ' + e.error } }];\nconst last = n => ($(n).isExecuted ? $(n).first().json : {});\nconst route = { fact: 0, script: 1, production: 2, assemble: 3, texts: 4 }[e.stage];\nconst item = { fact: last('→ Проверка фактов'), script: last('→ Сценарий'), production: last('→ Производство'),\n  assemble: {}, texts: last('→ Тексты') }[e.stage] || {};\nreturn [{ json: Object.assign({}, item, { route: route === undefined ? 5 : route }) }];"
+   }
+  },
+  {
+   "id": "56d9713f-ddd9-5d1a-af00-2dccffa6ece4",
+   "name": "Повторить шаг",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    5520,
+    760
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 7,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "b2453864-b7a3-555a-a064-960821c1b625",
+   "name": "Причина остановки",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5760,
+    1140
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { reason: String($json.reason || 'Остановлено автором') } }];"
+   }
+  },
+  {
+   "id": "4e7ec0a1-4134-5eb0-b45a-2021844b684e",
+   "name": "Отменить задачи",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    6000,
+    1140
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "UMn6cFGhz5IF0tl7"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Создать карточку').first().json.id }}"
+      },
+      {
+       "keyName": "status",
+       "condition": "neq",
+       "keyValue": "done"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "status": "cancelled"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "status",
+       "displayName": "status",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "34e13a98-9cca-507e-962f-664ded797f2b",
+   "name": "Затраты (стоп)",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    6240,
+    1140
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "xp3BQoW6nmPq03JL"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Создать карточку').first().json.id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "ec37edd6-6eaf-5f4f-a1f8-c49493f6338d",
+   "name": "Журнал: остановлен",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    6480,
+    1140
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "stage": "",
+      "event": "Выпуск остановлен",
+      "details": "={{ $('Причина остановки').first().json.reason }}",
+      "patch": "={{ ({ status: 'Остановлен', closed_at: $now.toISO(), close_reason: $('Причина остановки').first().json.reason, cost_usd: Math.round($('Затраты (стоп)').all().reduce((a, x) => a + Number(x.json.usd || 0), 0) * 100) / 100 }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "4b11a348-4b53-5559-830d-024172a5d6ef",
+   "name": "TG: остановлен",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    6720,
+    1140
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MIrYpD64FezL79kS"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Создать карточку').first().json.id }}",
+      "title": "Выпуск остановлен",
+      "html": "={{ '<h2>Выпуск R' + $('Создать карточку').first().json.id + ' остановлен</h2><p>' + $('Причина остановки').first().json.reason + '</p><p><small>Затраты: $' + $('Журнал: остановлен').first().json.cost_usd + '. Материалы сохранены в n8n/media/R' + $('Создать карточку').first().json.id + '</small></p>' }}",
+      "options": "={{ [] }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "title",
+       "displayName": "title",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "html",
+       "displayName": "html",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "options",
+       "displayName": "options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "29eb41e1-d178-509a-9da0-8c463d47853c",
+   "name": "Выпуск остановлен",
+   "webhookId": "2d20ed09-8253-5c85-aaf7-857f6c81c6f7",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    6960,
+    1140
+   ],
+   "parameters": {
+    "operation": "completion",
+    "respondWith": "showText",
+    "responseText": "={{ '<h2>Выпуск R' + $('Создать карточку').first().json.id + ' остановлен</h2><p>' + $('Причина остановки').first().json.reason + '</p><p><small>Затраты: $' + $('Журнал: остановлен').first().json.cost_usd + '. Материалы сохранены в n8n/media/R' + $('Создать карточку').first().json.id + '</small></p>' }}",
+    "options": {
+     "formTitle": "Выпуск остановлен"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Новый выпуск": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройки": {
+   "main": [
+    [
+     {
+      "node": "Создать карточку",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Создать карточку": {
+   "main": [
+    [
+     {
+      "node": "Папки выпуска",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Папки выпуска": {
+   "main": [
+    [
+     {
+      "node": "Журнал: старт",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: старт": {
+   "main": [
+    [
+     {
+      "node": "→ Проверка фактов",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ Проверка фактов": {
+   "main": [
+    [
+     {
+      "node": "Проверка фактов",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Проверка фактов": {
+   "main": [
+    [
+     {
+      "node": "Страница: тезис",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Страница: тезис": {
+   "main": [
+    [
+     {
+      "node": "Тезис готов?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Тезис готов?": {
+   "main": [
+    [
+     {
+      "node": "TG: тезис",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Страница ошибки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TG: тезис": {
+   "main": [
+    [
+     {
+      "node": "Согласование тезиса",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Согласование тезиса": {
+   "main": [
+    [
+     {
+      "node": "Решение по тезису",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Решение по тезису": {
+   "main": [
+    [
+     {
+      "node": "Тезис: решение",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Тезис: решение": {
+   "main": [
+    [
+     {
+      "node": "Журнал: тезис подтверждён",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Проверка фактов",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Причина остановки",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Согласование тезиса",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: тезис подтверждён": {
+   "main": [
+    [
+     {
+      "node": "→ Сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ Сценарий": {
+   "main": [
+    [
+     {
+      "node": "Сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сценарий": {
+   "main": [
+    [
+     {
+      "node": "Страница: сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Страница: сценарий": {
+   "main": [
+    [
+     {
+      "node": "Сценарий готов?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сценарий готов?": {
+   "main": [
+    [
+     {
+      "node": "TG: сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Страница ошибки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TG: сценарий": {
+   "main": [
+    [
+     {
+      "node": "Согласование сценария",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Согласование сценария": {
+   "main": [
+    [
+     {
+      "node": "Решение по сценарию",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Решение по сценарию": {
+   "main": [
+    [
+     {
+      "node": "Сценарий: решение",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сценарий: решение": {
+   "main": [
+    [
+     {
+      "node": "Утвердить сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Проверка фактов",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Согласование сценария",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Утвердить сценарий": {
+   "main": [
+    [
+     {
+      "node": "Журнал: сценарий утверждён",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: сценарий утверждён": {
+   "main": [
+    [
+     {
+      "node": "→ Производство",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ Производство": {
+   "main": [
+    [
+     {
+      "node": "Журнал: производство",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: производство": {
+   "main": [
+    [
+     {
+      "node": "Генерация",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Генерация": {
+   "main": [
+    [
+     {
+      "node": "Генерация: итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Генерация: итог": {
+   "main": [
+    [
+     {
+      "node": "Генерация удалась?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Генерация удалась?": {
+   "main": [
+    [
+     {
+      "node": "Сборка и контроль",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Страница: генерация",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Страница ошибки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сборка и контроль": {
+   "main": [
+    [
+     {
+      "node": "Автоконтроль",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Автоконтроль": {
+   "main": [
+    [
+     {
+      "node": "Контроль: дальше",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Контроль: дальше": {
+   "main": [
+    [
+     {
+      "node": "→ Тексты",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Производство",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Страница ошибки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Страница: генерация": {
+   "main": [
+    [
+     {
+      "node": "TG: генерация",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TG: генерация": {
+   "main": [
+    [
+     {
+      "node": "Проблема с генерацией",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Проблема с генерацией": {
+   "main": [
+    [
+     {
+      "node": "Решение по генерации",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Решение по генерации": {
+   "main": [
+    [
+     {
+      "node": "Генерация: решение",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Генерация: решение": {
+   "main": [
+    [
+     {
+      "node": "→ Производство",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Причина остановки",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Проблема с генерацией",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ Тексты": {
+   "main": [
+    [
+     {
+      "node": "Тексты",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Тексты": {
+   "main": [
+    [
+     {
+      "node": "Пакет",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Пакет": {
+   "main": [
+    [
+     {
+      "node": "Пакет собран?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Пакет собран?": {
+   "main": [
+    [
+     {
+      "node": "Сохранить пакет",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Страница ошибки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сохранить пакет": {
+   "main": [
+    [
+     {
+      "node": "Версия пакета",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Версия пакета": {
+   "main": [
+    [
+     {
+      "node": "Затраты",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Затраты": {
+   "main": [
+    [
+     {
+      "node": "Журнал: пакет",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: пакет": {
+   "main": [
+    [
+     {
+      "node": "Страница: пакет",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Страница: пакет": {
+   "main": [
+    [
+     {
+      "node": "TG: пакет",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TG: пакет": {
+   "main": [
+    [
+     {
+      "node": "Согласование пакета",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Согласование пакета": {
+   "main": [
+    [
+     {
+      "node": "Решение по пакету",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Решение по пакету": {
+   "main": [
+    [
+     {
+      "node": "Пакет: решение",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Пакет: решение": {
+   "main": [
+    [
+     {
+      "node": "Пакет утверждён",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Карточка сейчас",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Согласование пакета",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Карточка сейчас": {
+   "main": [
+    [
+     {
+      "node": "Промпт: замечания",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Промпт: замечания": {
+   "main": [
+    [
+     {
+      "node": "Разбор замечаний",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Разбор замечаний": {
+   "main": [
+    [
+     {
+      "node": "Журнал: возврат",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: возврат": {
+   "main": [
+    [
+     {
+      "node": "Куда вернуть",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Куда вернуть": {
+   "main": [
+    [
+     {
+      "node": "Вернуть на этап",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Вернуть на этап": {
+   "main": [
+    [
+     {
+      "node": "→ Сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Производство",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Тексты",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Пакет утверждён": {
+   "main": [
+    [
+     {
+      "node": "Журнал: пакет утверждён",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: пакет утверждён": {
+   "main": [
+    [
+     {
+      "node": "→ Публикация",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "→ Публикация": {
+   "main": [
+    [
+     {
+      "node": "Публикация на YouTube",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Публикация на YouTube": {
+   "main": [
+    [
+     {
+      "node": "Публикация: итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Публикация: итог": {
+   "main": [
+    [
+     {
+      "node": "Опубликовано?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Опубликовано?": {
+   "main": [
+    [
+     {
+      "node": "Итоговая страница",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Страница: публикация",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Страница: публикация": {
+   "main": [
+    [
+     {
+      "node": "TG: публикация",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TG: публикация": {
+   "main": [
+    [
+     {
+      "node": "Проблема с публикацией",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Проблема с публикацией": {
+   "main": [
+    [
+     {
+      "node": "Решение по публикации",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Решение по публикации": {
+   "main": [
+    [
+     {
+      "node": "Публикация: решение",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Публикация: решение": {
+   "main": [
+    [
+     {
+      "node": "→ Публикация",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Журнал: вручную",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Проблема с публикацией",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: вручную": {
+   "main": [
+    [
+     {
+      "node": "Итоговая страница",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Итоговая страница": {
+   "main": [
+    [
+     {
+      "node": "TG: пакет утверждён",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TG: пакет утверждён": {
+   "main": [
+    [
+     {
+      "node": "Готово к публикации",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Страница ошибки": {
+   "main": [
+    [
+     {
+      "node": "TG: ошибка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TG: ошибка": {
+   "main": [
+    [
+     {
+      "node": "Ошибка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ошибка": {
+   "main": [
+    [
+     {
+      "node": "Решение по ошибке",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Решение по ошибке": {
+   "main": [
+    [
+     {
+      "node": "Повторить шаг",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Повторить шаг": {
+   "main": [
+    [
+     {
+      "node": "→ Проверка фактов",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Производство",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Сборка и контроль",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "→ Тексты",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Причина остановки",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ошибка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Причина остановки": {
+   "main": [
+    [
+     {
+      "node": "Отменить задачи",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Отменить задачи": {
+   "main": [
+    [
+     {
+      "node": "Затраты (стоп)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Затраты (стоп)": {
+   "main": [
+    [
+     {
+      "node": "Журнал: остановлен",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: остановлен": {
+   "main": [
+    [
+     {
+      "node": "TG: остановлен",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "TG: остановлен": {
+   "main": [
+    [
+     {
+      "node": "Выпуск остановлен",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

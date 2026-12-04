@@ -1,0 +1,43 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    depends_on:
+      - media-tools
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Asia/Bangkok
+      - TZ=Asia/Bangkok
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
+      # Release files (clips, covers, versions) live in the shared media folder
+      - N8N_RESTRICT_FILE_ACCESS_TO=/data/media
+      # Telegram bot token from .env, read by the bot's HTTP nodes as $env.TELEGRAM_BOT_TOKEN
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./media:/data/media
+
+  # ffmpeg over HTTP: concat clips, burn subtitles, technical QC, frames/audio for AI QC.
+  # Also serves release files at http://localhost:8013/files/... for links in n8n forms.
+  media-tools:
+    build: ./media-tools
+    container_name: n8n-media-tools
+    restart: unless-stopped
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:8013:8080"
+    volumes:
+      - ./media:/data/media
+
+volumes:
+  n8n_data:

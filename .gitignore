@@ -1,0 +1,13 @@
+# secrets
+.env
+*.env
+!.env.example
+client_secret_*.json
+cred*.json
+
+# generated release files (videos, audio, images)
+n8n/media/
+
+# OS / editor
+.DS_Store
+*.bak

@@ -1,0 +1,227 @@
+{
+ "name": "⚙️ LLM через OpenRouter",
+ "nodes": [
+  {
+   "id": "dd1ca02e-5b3a-554a-a4bc-0811da958baa",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"model\": \"\", \"system\": \"\", \"user\": \"\", \"content\": [], \"schema\": {}, \"schema_name\": \"\", \"release_id\": 0, \"purpose\": \"\", \"max_tokens\": 0, \"modalities\": [], \"image_config\": {}, \"web_search\": false, \"web_max_results\": 0}"
+   }
+  },
+  {
+   "id": "0e9ab496-69a0-5c75-bc02-651074f1291a",
+   "name": "Запрос",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const i = $input.first().json;\nconst messages = [];\nif (i.system) messages.push({ role: 'system', content: i.system });\nmessages.push({ role: 'user', content: (i.content && i.content.length) ? i.content : (i.user || '') });\nconst body = { model: i.model, messages, max_tokens: i.max_tokens || 16000, usage: { include: true } };\nconst wantJson = !!(i.schema && Object.keys(i.schema).length);\nif (wantJson) body.response_format = { type: 'json_schema', json_schema: { name: i.schema_name || 'result', strict: true, schema: i.schema } };\nif (i.modalities && i.modalities.length) body.modalities = i.modalities;\nif (i.image_config && Object.keys(i.image_config).length) body.image_config = i.image_config;\nif (i.web_search) body.plugins = [{ id: 'web', max_results: i.web_max_results || 5 }];\nreturn [{ json: { body, want_json: wantJson, release_id: i.release_id || 0, purpose: i.purpose || 'llm' } }];"
+   }
+  },
+  {
+   "id": "6b16a36b-ee40-579b-ab09-203ee87a0db2",
+   "name": "OpenRouter",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://openrouter.ai/api/v1/chat/completions",
+    "options": {
+     "timeout": 600000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "X-Title",
+       "value": "auto-bp n8n"
+      },
+      {
+       "name": "HTTP-Referer",
+       "value": "http://localhost:5678"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "iYv5wdnxn8wJG3nm",
+     "name": "OpenRouter"
+    }
+   }
+  },
+  {
+   "id": "c26b8693-d30b-5fbd-af85-2b35e1dbc808",
+   "name": "Разбор",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const r = $input.first().json;\nconst meta = $('Запрос').first().json;\nif (r.error) throw new Error('OpenRouter: ' + JSON.stringify(r.error).slice(0, 600));\nconst msg = (r.choices && r.choices[0] && r.choices[0].message) || {};\nlet text = msg.content;\nif (Array.isArray(text)) text = text.map(p => p.text || '').join('');\ntext = text || '';\nlet data = null;\nif (meta.want_json) {\n  const clean = text.replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/i, '').trim();\n  try { data = JSON.parse(clean); }\n  catch (e) {\n    const m = clean.match(/\\{[\\s\\S]*\\}/);\n    if (!m) throw new Error('LLM вернула не JSON: ' + text.slice(0, 300));\n    data = JSON.parse(m[0]);\n  }\n}\nconst citations = (msg.annotations || []).filter(a => a.type === 'url_citation')\n  .map(a => ({ title: (a.url_citation && a.url_citation.title) || '', url: (a.url_citation && a.url_citation.url) || '' }));\nreturn [{ json: { data, text, images: msg.images || [], citations, cost: Number((r.usage && r.usage.cost) || 0),\n  model: r.model || meta.body.model, release_id: meta.release_id, purpose: meta.purpose } }];"
+   }
+  },
+  {
+   "id": "e9ad8b20-36ee-5e3e-9c78-fa2de22c407f",
+   "name": "Учёт затрат",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "xp3BQoW6nmPq03JL"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $json.release_id }}",
+      "item": "={{ $json.purpose + ' · ' + $json.model }}",
+      "usd": "={{ $json.cost }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "item",
+       "displayName": "item",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "usd",
+       "displayName": "usd",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "5dfed829-6f03-5d59-aaf8-20ba832f561b",
+   "name": "Ответ",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: $('Разбор').first().json }];"
+   }
+  }
+ ],
+ "connections": {
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Запрос",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Запрос": {
+   "main": [
+    [
+     {
+      "node": "OpenRouter",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenRouter": {
+   "main": [
+    [
+     {
+      "node": "Разбор",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Разбор": {
+   "main": [
+    [
+     {
+      "node": "Учёт затрат",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Учёт затрат": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

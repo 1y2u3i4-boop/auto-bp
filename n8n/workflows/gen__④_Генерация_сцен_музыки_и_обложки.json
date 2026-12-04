@@ -1,0 +1,628 @@
+{
+ "name": "④ Генерация сцен, музыки и обложки",
+ "nodes": [
+  {
+   "id": "5407a99c-d1eb-5fd6-bfe1-58910eb9fa62",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"release_id\": 0, \"clips\": [], \"all_clips\": false, \"cover\": false, \"feedback\": \"\"}"
+   }
+  },
+  {
+   "id": "5cada0c5-f881-5876-9c59-6f5a7c09d194",
+   "name": "Настройки",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MNZ8Bqv03fS9mp0X"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "_": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "_",
+       "displayName": "_",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "2147b6d7-550c-5414-8769-2aab6ec056e1",
+   "name": "Карточка",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "9cd10cd7-ecf5-5765-acd1-39381fdb5a12",
+   "name": "Сценарий",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "kind",
+       "condition": "eq",
+       "keyValue": "script"
+      },
+      {
+       "keyName": "version",
+       "condition": "eq",
+       "keyValue": "={{ $('Карточка').first().json.script_version }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "d9bc78d0-61a6-5456-8429-f3c19ec00e50",
+   "name": "Музыка выпуска",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "UMn6cFGhz5IF0tl7"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "kind",
+       "condition": "eq",
+       "keyValue": "music"
+      },
+      {
+       "keyName": "status",
+       "condition": "eq",
+       "keyValue": "done"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "e3d9bc0b-6cd1-5998-86c0-52feb59e033f",
+   "name": "Задания",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const fill = (t, v) => t.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined && v[k] !== '' ? String(v[k]) : m));\n\nconst i = $('Вход').first().json; const s = $('Настройки').first().json; const r = $('Карточка').first().json;\nconst v = $('Сценарий').first().json;\nif (!v || !v.content) return [{ json: { route: 1, missing: ['утверждённый сценарий'] } }];\nconst sc = JSON.parse(v.content);\nconst want = i.all_clips ? sc.segments.map(x => Number(x.idx)) : (i.clips || []).map(Number);\nconst missing = [];\nfor (const k of ['tts_model', 'tts_voice', 'scene_image_model', 'image_model', 'visual_style']) if (!s[k]) missing.push(`settings.${k}`);\nconst fb = i.feedback ? `\\nFix from review: ${i.feedback}` : '';\nconst style = `Style: ${s.visual_style}.`;\nconst rows = [];\nfor (const idx of want) {\n  const seg = sc.segments.find(x => Number(x.idx) === idx);\n  if (!seg) { missing.push(`сцена ${idx}`); continue; }\n  if (!seg.narration || !seg.visual) missing.push(`сцена ${idx}: нет текста или описания картинки`);\n  rows.push({ kind: 'voice', idx, model: s.tts_model, prompt: seg.narration });\n  rows.push({ kind: 'image', idx, model: s.scene_image_model, prompt: ['Vertical 9:16 illustration.', `Scene: ${seg.visual}`, style,\n    'No readable text, letters, logos or watermarks. No recognizable real people.'].join('\\n') + fb });\n}\n// music does not depend on the scene texts: make it for a new script version or if it is still missing\nconst hasMusic = $('Музыка выпуска').all().some(x => x.json.id);\nif (s.music_model && (i.all_clips || !hasMusic))\n  rows.push({ kind: 'music', idx: 0, model: s.music_model, prompt: fill(\"Instrumental background music for a {max_duration_s}-second vertical video titled \\\"{title}\\\". Style: {music_style}. No vocals.\", Object.assign({}, s, { title: sc.title })) });\nif (i.cover) {\n  if (!sc.cover_text) missing.push('текст обложки');\n  const first = sc.segments[0] || {};\n  rows.push({ kind: 'cover', idx: 0, model: s.image_model, prompt: [\n    `Vertical 9:16 cover image for a short video titled \"${sc.title}\".`, `Scene: ${first.visual || ''}`, style,\n    `Large bold, highly readable headline text \"${sc.cover_text}\" in the upper third, high contrast.`,\n    'No other text, no logos, no watermarks, no recognizable real people. Do not promise more than the video shows.'].join('\\n') + fb });\n}\nif (!missing.length && !rows.length) missing.push('не выбрано ни одной сцены');\nif (missing.length) return [{ json: { route: 1, missing } }];\nconst deadline = new Date(Date.now() + 15 * 60000).toISOString();\nreturn rows.map(x => ({ json: Object.assign({ route: 0, version: r.script_version, deadline }, x) }));"
+   }
+  },
+  {
+   "id": "dc1dac54-10e1-574b-b512-e2fa8e16b4da",
+   "name": "Комплектность",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "65627d76-8b8e-56de-9813-1756c8bc25d1",
+   "name": "Не хватает данных",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    190
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { ok: false, failures: $json.missing.map(m => ({ kind: 'input', idx: 0, status: 'missing', error: m })), warnings: [] } }];"
+   }
+  },
+  {
+   "id": "0d9b0075-cb2f-5b11-8e3f-a73466a73077",
+   "name": "Задачи",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "UMn6cFGhz5IF0tl7"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "kind": "={{ $json.kind }}",
+      "idx": "={{ $json.idx }}",
+      "version": "={{ $json.version }}",
+      "model": "={{ $json.model }}",
+      "provider_job_id": "",
+      "status": "new",
+      "prompt": "={{ $json.prompt }}",
+      "duration_s": "={{ 0 }}",
+      "deadline": "={{ $json.deadline }}",
+      "attempts": "={{ 0 }}",
+      "cost_usd": "={{ 0 }}",
+      "output_path": "",
+      "error": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "kind",
+       "displayName": "kind",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "idx",
+       "displayName": "idx",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "version",
+       "displayName": "version",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "model",
+       "displayName": "model",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "provider_job_id",
+       "displayName": "provider_job_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "status",
+       "displayName": "status",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "prompt",
+       "displayName": "prompt",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "duration_s",
+       "displayName": "duration_s",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "deadline",
+       "displayName": "deadline",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "dateTime",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "attempts",
+       "displayName": "attempts",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "cost_usd",
+       "displayName": "cost_usd",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "output_path",
+       "displayName": "output_path",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "error",
+       "displayName": "error",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "6a18f082-23e1-51a4-941b-4ee992e08e42",
+   "name": "Выполнить задачу",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oRd9Tlpk6za1le3D"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "job_id": "={{ $json.id }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "job_id",
+       "displayName": "job_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "56388ccc-3731-5215-9a80-a034d9cdb45d",
+   "name": "Все задачи",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "UMn6cFGhz5IF0tl7"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "05dd3929-2804-50d8-9b9e-9447bf10c61b",
+   "name": "Итог",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const byId = {};\nfor (const x of $('Все задачи').all()) if (x.json.id) byId[x.json.id] = x.json;\nconst batch = $('Задачи').all().map(x => byId[x.json.id] || x.json);\nconst failed = batch.filter(j => j.status !== 'done');\n// without music the video is still usable: it is a warning, not a failure\nconst failures = failed.filter(j => j.kind !== 'music').map(j => ({ kind: j.kind, idx: j.idx, status: j.status, error: j.error }));\nconst warnings = failed.filter(j => j.kind === 'music').map(j => 'Музыка: ' + (j.error || j.status));\nreturn [{ json: { ok: failures.length === 0, failures, warnings } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройки": {
+   "main": [
+    [
+     {
+      "node": "Карточка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Карточка": {
+   "main": [
+    [
+     {
+      "node": "Сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сценарий": {
+   "main": [
+    [
+     {
+      "node": "Музыка выпуска",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Музыка выпуска": {
+   "main": [
+    [
+     {
+      "node": "Задания",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Задания": {
+   "main": [
+    [
+     {
+      "node": "Комплектность",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Комплектность": {
+   "main": [
+    [
+     {
+      "node": "Задачи",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Не хватает данных",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Задачи": {
+   "main": [
+    [
+     {
+      "node": "Выполнить задачу",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Выполнить задачу": {
+   "main": [
+    [
+     {
+      "node": "Все задачи",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Все задачи": {
+   "main": [
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

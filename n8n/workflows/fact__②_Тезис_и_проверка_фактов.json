@@ -1,0 +1,1063 @@
+{
+ "name": "② Тезис и проверка фактов",
+ "nodes": [
+  {
+   "id": "6b937cdf-d905-5153-9c60-d8c5725113ad",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"release_id\": 0, \"topic\": \"\", \"wishes\": \"\", \"comment\": \"\"}"
+   }
+  },
+  {
+   "id": "d2ceaf32-a95d-5ff8-82b2-fb977354a4b2",
+   "name": "Настройки",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MNZ8Bqv03fS9mp0X"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "_": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "_",
+       "displayName": "_",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "abeed555-647c-51d2-b69e-821cb67654e7",
+   "name": "Прежние утверждения",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1dbHMYWLUaFX9Mr4"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "status",
+       "condition": "eq",
+       "keyValue": "active"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "305753d8-a685-5065-9404-10946de2b807",
+   "name": "Прежние проверки",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "kind",
+       "condition": "eq",
+       "keyValue": "evidence"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "a1cd97fa-7fb8-5ce0-8290-310a47bf8daa",
+   "name": "Промпт: тезис",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const fill = (t, v) => t.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined && v[k] !== '' ? String(v[k]) : m));\n\nconst i = $('Вход').first().json; const s = $('Настройки').first().json;\nconst prev = $('Прежние утверждения').all().map(x => x.json).filter(x => x.id)\n  .map(x => ({ text: x.claim, verdict: x.verdict, caveat: x.caveat }));\nconst version = $('Прежние проверки').all().filter(x => x.json.id).length + 1;\nconst user = JSON.stringify({ topic: i.topic, author_wishes: i.wishes || '', author_comment: i.comment || '',\n  previous_check: prev }, null, 1);\nreturn [{ json: { system: fill(\"Канал: {channel_description}\\nЖанр: {genre}. Аудитория: {audience}. Тон: {tone}. Язык роликов: {language}.\\nПлощадки: YouTube Shorts, TikTok, Instagram Reels. Длительность ролика — не больше {max_duration_s} секунд.\\nПравила канала: {channel_rules}\\n\\nТы — ИИ-агент ведения выпуска. Задача шага: по теме выпуска сформулировать фокус ролика и выделить проверяемые утверждения.\\n1. thesis — одна главная мысль ролика, которую можно честно раскрыть за {max_duration_s} секунд (на языке роликов).\\n2. thesis_ru — то же для автора по-русски и 1–2 фразы, почему выбран такой фокус.\\n3. structure — hook, основная часть, вывод (кратко, на языке роликов).\\n4. claims — все фактические утверждения, на которых держится ролик: факты, числа, даты, причинно-следственные связи, цитаты, утверждения о людях, компаниях и продуктах, а также то, что будет показано на экране как факт. Мнения, шутки, советы без фактической основы и художественные элементы — не утверждения. Если фактических утверждений нет, верни пустой список. Не больше 6. Для каждого: id (c1, c2, …), text — точная формулировка на языке роликов, kind (fact | number | causal | quote | visual), query — короткий поисковый запрос на английском для проверки.\\nЕсли приложены результаты прошлой проверки и уточнение автора — учти их: сузь или замени формулировки, которые не подтвердились, и следуй указаниям автора.\", s), user, version } }];"
+   }
+  },
+  {
+   "id": "ef6bc16c-9734-576e-ba2d-d628162d438b",
+   "name": "Тезис",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "3sBTmrSSBlBhwhUk"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "model": "={{ $('Настройки').first().json.llm_model }}",
+      "system": "={{ $json.system }}",
+      "user": "={{ $json.user }}",
+      "schema": "={{ {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"thesis\", \"thesis_ru\", \"structure\", \"claims\"], \"properties\": {\"thesis\": {\"type\": \"string\"}, \"thesis_ru\": {\"type\": \"string\"}, \"structure\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"hook\", \"main\", \"takeaway\"], \"properties\": {\"hook\": {\"type\": \"string\"}, \"main\": {\"type\": \"string\"}, \"takeaway\": {\"type\": \"string\"} } }, \"claims\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"id\", \"text\", \"kind\", \"query\"], \"properties\": {\"id\": {\"type\": \"string\"}, \"text\": {\"type\": \"string\"}, \"kind\": {\"type\": \"string\", \"enum\": [\"fact\", \"number\", \"causal\", \"quote\", \"visual\"]}, \"query\": {\"type\": \"string\"} } } } } } }}",
+      "schema_name": "thesis",
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "purpose": "тезис"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "model",
+       "displayName": "model",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "system",
+       "displayName": "system",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "user",
+       "displayName": "user",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "schema",
+       "displayName": "schema",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      },
+      {
+       "id": "schema_name",
+       "displayName": "schema_name",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "purpose",
+       "displayName": "purpose",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "5e6b9030-98d6-5715-8da6-e2ca2e45f6a6",
+   "name": "Снять прежние",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1dbHMYWLUaFX9Mr4"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "status",
+       "condition": "eq",
+       "keyValue": "active"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "status": "superseded"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "status",
+       "displayName": "status",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "62a10940-b4c6-5164-a5f0-a77e4de6e45a",
+   "name": "Утверждения",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const d = $('Тезис').first().json.data || {};\nconst claims = (d.claims || []).slice(0, 6);\nif (!claims.length) return [{ json: { route: 1 } }];\nconst topic = $('Вход').first().json.topic;\nreturn claims.map(c => ({ json: { route: 0, claim: c,\n  user: JSON.stringify({ claim: c.text, kind: c.kind, search_hint: c.query, context: { topic, thesis: d.thesis } }) } }));"
+   }
+  },
+  {
+   "id": "37efae53-a4f6-54e0-ba09-7f3f5fb2b9c7",
+   "name": "Есть утверждения?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "80d73a3a-61b6-5ac9-bf8b-1354086c0fd3",
+   "name": "Проверка утверждения",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2160,
+    -190
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "3sBTmrSSBlBhwhUk"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "model": "={{ $('Настройки').first().json.verify_model }}",
+      "system": "Ты — фактчекер канала коротких роликов. Ошибка в факте недопустима.\nПроверь одно утверждение. К запросу приложены результаты веб-поиска; вердикт supported ставь только если есть конкретный источник с URL, который это подтверждает.\nОцени: совпадает ли формулировка по смыслу с источником; верны ли числа, даты и имена; не выдаётся ли корреляция за причинность; не шире ли вывод, чем данные; актуальна ли информация. Предпочитай первоисточники и авторитетные источники (официальные сайты, исследования, профильные издания) пересказам и соцсетям.\nverdict: supported — источник прямо подтверждает формулировку; partial — подтверждается только с оговоркой или в более узкой формулировке (тогда дай suggested_text на языке роликов); unsupported — подтверждения не найдено; contradicted — источники противоречат.\nsources — 1–3 источника (title, url). evidence — коротко, что именно в источнике подтверждает или опровергает. caveat — оговорка на языке роликов, которую надо сохранить в сценарии (пустая строка, если не нужна). note_ru — одна фраза для автора.",
+      "user": "={{ $json.user }}",
+      "schema": "={{ {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"verdict\", \"suggested_text\", \"sources\", \"evidence\", \"caveat\", \"note_ru\"], \"properties\": {\"verdict\": {\"type\": \"string\", \"enum\": [\"supported\", \"partial\", \"unsupported\", \"contradicted\"]}, \"suggested_text\": {\"type\": \"string\"}, \"sources\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"title\", \"url\"], \"properties\": {\"title\": {\"type\": \"string\"}, \"url\": {\"type\": \"string\"} } } }, \"evidence\": {\"type\": \"string\"}, \"caveat\": {\"type\": \"string\"}, \"note_ru\": {\"type\": \"string\"} } } }}",
+      "schema_name": "verify",
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "purpose": "фактчекинг",
+      "web_search": "={{ true }}",
+      "web_max_results": "={{ $('Настройки').first().json.web_max_results || 5 }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "model",
+       "displayName": "model",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "system",
+       "displayName": "system",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "user",
+       "displayName": "user",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "schema",
+       "displayName": "schema",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      },
+      {
+       "id": "schema_name",
+       "displayName": "schema_name",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "purpose",
+       "displayName": "purpose",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "web_search",
+       "displayName": "web_search",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "boolean",
+       "removed": false
+      },
+      {
+       "id": "web_max_results",
+       "displayName": "web_max_results",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "5f95fc32-9afe-5aca-a51b-946941564e30",
+   "name": "Строки реестра",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2400,
+    -190
+   ],
+   "parameters": {
+    "jsCode": "const claims = $('Утверждения').all().map(x => x.json.claim);\nconst res = $input.all().map(x => x.json);\nconst version = $('Промпт: тезис').first().json.version;\nconst rid = $('Вход').first().json.release_id;\nreturn claims.map((c, k) => {\n  const r = res[k] || {}; const d = r.data || {};\n  const err = r.error ? String(r.error.message || r.error) : '';\n  let sources = (d.sources || []).filter(x => x && x.url);\n  if (!sources.length && (r.citations || []).length) sources = r.citations.slice(0, 3);\n  let verdict = err ? 'unsupported' : (d.verdict || 'unsupported');\n  if (['supported', 'partial'].includes(verdict) && !sources.length) verdict = 'unsupported';\n  const text = verdict === 'partial' && d.suggested_text ? d.suggested_text : c.text;\n  return { json: { release_id: rid, version, claim: text, kind: c.kind, verdict, sources: JSON.stringify(sources),\n    evidence: err ? ('Ошибка проверки: ' + err).slice(0, 500) : (d.evidence || ''), caveat: d.caveat || '',\n    status: 'active', cid: c.id, note: d.note_ru || '', original: c.text } };\n});"
+   }
+  },
+  {
+   "id": "b15a297c-bb5e-570a-abf8-2a1dc64cd867",
+   "name": "В реестр",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2640,
+    -190
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1dbHMYWLUaFX9Mr4"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $json.release_id }}",
+      "version": "={{ $json.version }}",
+      "claim": "={{ $json.claim }}",
+      "kind": "={{ $json.kind }}",
+      "verdict": "={{ $json.verdict }}",
+      "sources": "={{ $json.sources }}",
+      "evidence": "={{ $json.evidence }}",
+      "caveat": "={{ $json.caveat }}",
+      "status": "={{ $json.status }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "version",
+       "displayName": "version",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "claim",
+       "displayName": "claim",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "kind",
+       "displayName": "kind",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "verdict",
+       "displayName": "verdict",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "sources",
+       "displayName": "sources",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "evidence",
+       "displayName": "evidence",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "caveat",
+       "displayName": "caveat",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "status",
+       "displayName": "status",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "56496f36-0cbb-5e43-93e6-fc531f5db16f",
+   "name": "Итог",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2880,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const d = $('Тезис').first().json.data || {};\nconst rows = $('Строки реестра').isExecuted ? $('Строки реестра').all().map(x => x.json) : [];\nconst claims = rows.map(r => ({ id: r.cid, text: r.claim, original: r.original, kind: r.kind, verdict: r.verdict,\n  sources: JSON.parse(r.sources || '[]'), evidence: r.evidence, caveat: r.caveat, note: r.note }));\nconst ok = claims.every(c => ['supported', 'partial'].includes(c.verdict) && c.sources.length);\nconst counts = {}; claims.forEach(c => counts[c.verdict] = (counts[c.verdict] || 0) + 1);\nconst version = $('Промпт: тезис').first().json.version;\nconst rid = $('Вход').first().json.release_id;\nreturn [{ json: { thesis: d.thesis || '', thesis_ru: d.thesis_ru || '', structure: d.structure || {}, claims, ok, counts,\n  version, path: `/data/media/R${rid}/evidence/check_v${version}.json` } }];"
+   }
+  },
+  {
+   "id": "df76cc92-bac8-58f2-984e-56cb7970823d",
+   "name": "Снимок проверки",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media-tools:8080/write_json",
+    "options": {
+     "timeout": 120000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ path: $json.path, data: $json }) }}"
+   }
+  },
+  {
+   "id": "df26ec2e-5f03-5aad-bb37-b0013c0cbcee",
+   "name": "Версия проверки",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    3360,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "kind": "evidence",
+      "version": "={{ $('Итог').first().json.version }}",
+      "path": "={{ $('Итог').first().json.path }}",
+      "summary": "={{ $('Итог').first().json.thesis }}",
+      "approved": "={{ false }}",
+      "content": "={{ JSON.stringify($('Итог').first().json) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "kind",
+       "displayName": "kind",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "version",
+       "displayName": "version",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "path",
+       "displayName": "path",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "summary",
+       "displayName": "summary",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "approved",
+       "displayName": "approved",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "content",
+       "displayName": "content",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "2ad18ea9-ca54-549a-9398-cba2a9c9027f",
+   "name": "Журнал",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    3600,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "stage": "",
+      "event": "={{ $('Итог').first().json.ok ? 'Проверка фактов: покрытие полное' : 'Проверка фактов: есть неподтверждённые утверждения' }}",
+      "details": "={{ JSON.stringify($('Итог').first().json.counts) }}",
+      "patch": "={{ ({ thesis: JSON.stringify({ thesis: $('Итог').first().json.thesis, thesis_ru: $('Итог').first().json.thesis_ru, structure: $('Итог').first().json.structure }), status: $('Итог').first().json.ok ? 'Тезис на согласовании' : 'Приостановлен: факты не подтверждены', stage: '2. Тезис и проверка фактов' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "79e2197a-15bb-5d80-84b4-91dffa68253c",
+   "name": "Ответ",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3840,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: $('Итог').first().json }];"
+   }
+  }
+ ],
+ "connections": {
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройки": {
+   "main": [
+    [
+     {
+      "node": "Прежние утверждения",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Прежние утверждения": {
+   "main": [
+    [
+     {
+      "node": "Прежние проверки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Прежние проверки": {
+   "main": [
+    [
+     {
+      "node": "Промпт: тезис",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Промпт: тезис": {
+   "main": [
+    [
+     {
+      "node": "Тезис",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Тезис": {
+   "main": [
+    [
+     {
+      "node": "Снять прежние",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Снять прежние": {
+   "main": [
+    [
+     {
+      "node": "Утверждения",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Утверждения": {
+   "main": [
+    [
+     {
+      "node": "Есть утверждения?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Есть утверждения?": {
+   "main": [
+    [
+     {
+      "node": "Проверка утверждения",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Проверка утверждения": {
+   "main": [
+    [
+     {
+      "node": "Строки реестра",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Строки реестра": {
+   "main": [
+    [
+     {
+      "node": "В реестр",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "В реестр": {
+   "main": [
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Итог": {
+   "main": [
+    [
+     {
+      "node": "Снимок проверки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Снимок проверки": {
+   "main": [
+    [
+     {
+      "node": "Версия проверки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Версия проверки": {
+   "main": [
+    [
+     {
+      "node": "Журнал",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

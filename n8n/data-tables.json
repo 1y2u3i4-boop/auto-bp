@@ -1,0 +1,450 @@
+{
+ "tables": {
+  "releases": [
+   {
+    "name": "topic",
+    "type": "string"
+   },
+   {
+    "name": "wishes",
+    "type": "string"
+   },
+   {
+    "name": "status",
+    "type": "string"
+   },
+   {
+    "name": "stage",
+    "type": "string"
+   },
+   {
+    "name": "thesis",
+    "type": "string"
+   },
+   {
+    "name": "script_version",
+    "type": "number"
+   },
+   {
+    "name": "revisions",
+    "type": "number"
+   },
+   {
+    "name": "cost_usd",
+    "type": "number"
+   },
+   {
+    "name": "folder",
+    "type": "string"
+   },
+   {
+    "name": "form_url",
+    "type": "string"
+   },
+   {
+    "name": "started_at",
+    "type": "date"
+   },
+   {
+    "name": "closed_at",
+    "type": "date"
+   },
+   {
+    "name": "close_reason",
+    "type": "string"
+   },
+   {
+    "name": "wait_key",
+    "type": "string"
+   },
+   {
+    "name": "wait_options",
+    "type": "string"
+   },
+   {
+    "name": "youtube_id",
+    "type": "string"
+   },
+   {
+    "name": "youtube_url",
+    "type": "string"
+   },
+   {
+    "name": "published_at",
+    "type": "date"
+   },
+   {
+    "name": "stats_due_at",
+    "type": "date"
+   }
+  ],
+  "claims": [
+   {
+    "name": "release_id",
+    "type": "number"
+   },
+   {
+    "name": "version",
+    "type": "number"
+   },
+   {
+    "name": "claim",
+    "type": "string"
+   },
+   {
+    "name": "kind",
+    "type": "string"
+   },
+   {
+    "name": "verdict",
+    "type": "string"
+   },
+   {
+    "name": "sources",
+    "type": "string"
+   },
+   {
+    "name": "evidence",
+    "type": "string"
+   },
+   {
+    "name": "caveat",
+    "type": "string"
+   },
+   {
+    "name": "status",
+    "type": "string"
+   }
+  ],
+  "versions": [
+   {
+    "name": "release_id",
+    "type": "number"
+   },
+   {
+    "name": "kind",
+    "type": "string"
+   },
+   {
+    "name": "version",
+    "type": "number"
+   },
+   {
+    "name": "path",
+    "type": "string"
+   },
+   {
+    "name": "summary",
+    "type": "string"
+   },
+   {
+    "name": "approved",
+    "type": "boolean"
+   },
+   {
+    "name": "content",
+    "type": "string"
+   }
+  ],
+  "jobs": [
+   {
+    "name": "release_id",
+    "type": "number"
+   },
+   {
+    "name": "kind",
+    "type": "string"
+   },
+   {
+    "name": "idx",
+    "type": "number"
+   },
+   {
+    "name": "version",
+    "type": "number"
+   },
+   {
+    "name": "model",
+    "type": "string"
+   },
+   {
+    "name": "provider_job_id",
+    "type": "string"
+   },
+   {
+    "name": "status",
+    "type": "string"
+   },
+   {
+    "name": "prompt",
+    "type": "string"
+   },
+   {
+    "name": "duration_s",
+    "type": "number"
+   },
+   {
+    "name": "deadline",
+    "type": "date"
+   },
+   {
+    "name": "attempts",
+    "type": "number"
+   },
+   {
+    "name": "cost_usd",
+    "type": "number"
+   },
+   {
+    "name": "output_path",
+    "type": "string"
+   },
+   {
+    "name": "error",
+    "type": "string"
+   }
+  ],
+  "costs": [
+   {
+    "name": "release_id",
+    "type": "number"
+   },
+   {
+    "name": "item",
+    "type": "string"
+   },
+   {
+    "name": "usd",
+    "type": "number"
+   }
+  ],
+  "events": [
+   {
+    "name": "release_id",
+    "type": "number"
+   },
+   {
+    "name": "stage",
+    "type": "string"
+   },
+   {
+    "name": "event",
+    "type": "string"
+   },
+   {
+    "name": "details",
+    "type": "string"
+   }
+  ],
+  "settings": [
+   {
+    "name": "key",
+    "type": "string"
+   },
+   {
+    "name": "value",
+    "type": "string"
+   },
+   {
+    "name": "note",
+    "type": "string"
+   }
+  ],
+  "bot": [
+   {
+    "name": "key",
+    "type": "string"
+   },
+   {
+    "name": "value",
+    "type": "string"
+   }
+  ],
+  "stats": [
+   {
+    "name": "release_id",
+    "type": "number"
+   },
+   {
+    "name": "platform",
+    "type": "string"
+   },
+   {
+    "name": "video_id",
+    "type": "string"
+   },
+   {
+    "name": "age_h",
+    "type": "number"
+   },
+   {
+    "name": "views",
+    "type": "number"
+   },
+   {
+    "name": "likes",
+    "type": "number"
+   },
+   {
+    "name": "comments",
+    "type": "number"
+   },
+   {
+    "name": "privacy",
+    "type": "string"
+   }
+  ]
+ },
+ "settings": [
+  {
+   "key": "genre",
+   "value": "AI security and AI failures: real, documented incidents where AI systems failed, were tricked or caused harm (hallucinations, prompt injection, jailbreaks, data leaks, deepfake fraud, unsafe or biased outputs)",
+   "note": "Жанр канала — меняйте здесь"
+  },
+  {
+   "key": "channel_description",
+   "value": "Short vertical explainers, up to 45 seconds, about real AI failures and AI security incidents: what happened, why, and what it teaches. One incident or one concept per video.",
+   "note": "Описание канала"
+  },
+  {
+   "key": "audience",
+   "value": "tech-curious viewers, developers and everyday AI users, 18–40",
+   "note": "Аудитория"
+  },
+  {
+   "key": "tone",
+   "value": "clear, calm, slightly ironic; no fearmongering, no hype, no clickbait",
+   "note": "Тон"
+  },
+  {
+   "key": "language",
+   "value": "English",
+   "note": "Язык роликов и текстов"
+  },
+  {
+   "key": "channel_rules",
+   "value": "Factual errors are unacceptable: every factual statement needs a source. Only real, documented incidents; keep 'reportedly' where sources do. Explain attacks and weaknesses at a conceptual level only: never give working jailbreak prompts, exploit code or step-by-step misuse. Do not accuse named people beyond what sources state. No promises beyond the video content. AI-generated images, voice and music are disclosed.",
+   "note": "Правила канала"
+  },
+  {
+   "key": "script_template",
+   "value": "Hook (1 sentence: the surprising failure) -> what happened (2-3 short sentences) -> why it happened (1-2 sentences) -> takeaway (1 sentence).",
+   "note": "Шаблон структуры ролика"
+  },
+  {
+   "key": "max_duration_s",
+   "value": "45",
+   "note": "Лимит длительности ролика, с"
+  },
+  {
+   "key": "words_per_minute",
+   "value": "150",
+   "note": "Темп речи для оценки хронометража"
+  },
+  {
+   "key": "script_max_words",
+   "value": "90",
+   "note": "Лимит слов в сценарии"
+  },
+  {
+   "key": "scenes_n",
+   "value": "6",
+   "note": "Сколько сцен (картинок) в ролике"
+  },
+  {
+   "key": "llm_model",
+   "value": "anthropic/claude-opus-5.5",
+   "note": "Модель ИИ-агента (OpenRouter)"
+  },
+  {
+   "key": "verify_model",
+   "value": "anthropic/claude-opus-5.5",
+   "note": "Модель фактчекинга с веб-поиском"
+  },
+  {
+   "key": "qc_model",
+   "value": "google/gemini-3.5-flash",
+   "note": "Модель ИИ-контроля видео (слышит аудио, видит кадры)"
+  },
+  {
+   "key": "tts_model",
+   "value": "openai/gpt-audio-mini",
+   "note": "Синтез речи (OpenRouter)"
+  },
+  {
+   "key": "tts_voice",
+   "value": "marin",
+   "note": "Голос диктора: alloy, ash, ballad, coral, echo, sage, shimmer, verse, marin, cedar"
+  },
+  {
+   "key": "tts_style",
+   "value": "calm, clear, slightly ironic tech narrator, medium pace, American English",
+   "note": "Подача диктора"
+  },
+  {
+   "key": "scene_image_model",
+   "value": "google/gemini-3.1-flash-lite-image",
+   "note": "Модель картинок для сцен"
+  },
+  {
+   "key": "image_model",
+   "value": "google/gemini-3-pro-image",
+   "note": "Модель обложки (лучше пишет текст на картинке)"
+  },
+  {
+   "key": "visual_style",
+   "value": "flat editorial vector illustration, dark navy background, neon cyan and magenta accents, subtle glitch effects, bold simple shapes, high contrast",
+   "note": "Визуальный стиль канала"
+  },
+  {
+   "key": "music_model",
+   "value": "google/lyria-3-clip-preview",
+   "note": "Модель фоновой музыки; пусто — без музыки"
+  },
+  {
+   "key": "music_style",
+   "value": "minimal dark synthwave, steady soft beat, subtle glitchy arpeggios, calm enough to sit under a voice-over",
+   "note": "Стиль музыки"
+  },
+  {
+   "key": "music_volume",
+   "value": "0.15",
+   "note": "Громкость музыки под голосом (0–1)"
+  },
+  {
+   "key": "subtitles",
+   "value": "true",
+   "note": "Вшивать субтитры"
+  },
+  {
+   "key": "web_max_results",
+   "value": "5",
+   "note": "Сколько результатов веб-поиска давать фактчекеру"
+  },
+  {
+   "key": "max_gen_retries",
+   "value": "1",
+   "note": "Автоповторы генерации сцены при сбое или если диктор отошёл от текста"
+  },
+  {
+   "key": "max_auto_regen",
+   "value": "1",
+   "note": "Сколько раз автоконтроль сам переделывает сцены с дефектами до показа автору"
+  },
+  {
+   "key": "youtube_privacy",
+   "value": "private",
+   "note": "Видимость ролика при загрузке на YouTube: private, unlisted или public"
+  },
+  {
+   "key": "youtube_category",
+   "value": "28",
+   "note": "Категория YouTube (28 — Science & Technology)"
+  },
+  {
+   "key": "stats_delay_h",
+   "value": "48",
+   "note": "Через сколько часов после публикации снимать статистику"
+  }
+ ]
+}

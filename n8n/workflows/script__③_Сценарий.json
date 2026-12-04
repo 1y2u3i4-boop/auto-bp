@@ -1,0 +1,729 @@
+{
+ "name": "③ Сценарий",
+ "nodes": [
+  {
+   "id": "a6c95ab2-9b56-5c96-afe8-84f7c2a40d71",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"release_id\": 0, \"comment\": \"\"}"
+   }
+  },
+  {
+   "id": "86cadff1-899c-561e-a88a-3f90fae3fb5a",
+   "name": "Настройки",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MNZ8Bqv03fS9mp0X"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "_": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "_",
+       "displayName": "_",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "563ed59a-2948-5cca-bfd3-ae2ecb9e1fda",
+   "name": "Карточка",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "95794187-e309-5f90-a697-6ff1d2c92f8d",
+   "name": "Реестр",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1dbHMYWLUaFX9Mr4"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "status",
+       "condition": "eq",
+       "keyValue": "active"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "39402fee-3e60-57cf-a51b-841ba6e674e7",
+   "name": "Версии сценария",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "kind",
+       "condition": "eq",
+       "keyValue": "script"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "9f25e411-5e92-536b-b26f-da6e63447486",
+   "name": "Промпт: сценарий",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const fill = (t, v) => t.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined && v[k] !== '' ? String(v[k]) : m));\n\nconst i = $('Вход').first().json; const s = $('Настройки').first().json; const r = $('Карточка').first().json;\nconst claims = $('Реестр').all().map(x => x.json).filter(x => x.id && ['supported', 'partial'].includes(x.verdict))\n  .map(x => ({ text: x.claim, verdict: x.verdict, caveat: x.caveat }));\nconst versions = $('Версии сценария').all().map(x => x.json).filter(x => x.id).sort((a, b) => b.version - a.version);\nconst prev = versions[0] ? JSON.parse(versions[0].content || '{}') : null;\nconst chk = $('Автопроверки').isExecuted ? $('Автопроверки').first().json : null;\nlet th = {}; try { th = JSON.parse(r.thesis || '{}'); } catch (e) { th = { thesis: r.thesis }; }\nconst payload = { topic: r.topic, author_wishes: r.wishes || '', thesis: th.thesis || '', structure: th.structure || {},\n  verified_claims: claims };\nif (i.comment && prev) { payload.previous_script = prev; payload.author_comments = i.comment; }\nelse if (i.comment) payload.author_comments = i.comment;\nif (chk) { payload.previous_attempt = chk.script; payload.check_feedback = chk.problems; }\nreturn [{ json: { system: fill(\"Канал: {channel_description}\\nЖанр: {genre}. Аудитория: {audience}. Тон: {tone}. Язык роликов: {language}.\\nПлощадки: YouTube Shorts, TikTok, Instagram Reels. Длительность ролика — не больше {max_duration_s} секунд.\\nПравила канала: {channel_rules}\\n\\nYou are the scriptwriter and editor of this channel. Write a voiceover script for the approved thesis, in {language}.\\nThe video is assembled by the channel template: one still illustration per scene with a slow camera move, a synthesized narrator voice, burned-in subtitles and quiet background music.\\nRules:\\n- Any factual statement must come from the verified claims provided. If a claim is \\\"partial\\\", use its suggested wording and keep its caveat. Do not add new facts, numbers, dates, quotes or causal statements. Opinions, jokes and calls to action are fine if they assert no facts.\\n- Exactly {scenes_n} scenes. Each scene is 1–2 short spoken sentences, at most {scene_max_words} words. Total narration at most {script_max_words} words (speech pace {words_per_minute} words per minute).\\n- Write for the ear: short sentences, plain words, no parentheses or abbreviations the narrator cannot read naturally.\\n- Structure follows the channel template: {script_template}\\n- For each scene, \\\"visual\\\" describes ONE still illustration for an AI image generator that supports what is said in this scene: subject, composition, key objects, mood. The channel look is \\\"{visual_style}\\\". No readable text or letters, logos, watermarks or recognizable real people: show symbolic objects, abstract robots, screens and documents instead.\\n- cover_text: 2–5 punchy words for the cover; it must not promise more than the video delivers.\\n- new_claims: every factual statement in your script that is NOT covered by the verified claims (normally empty).\\n- note_ru: 1–3 sentences in Russian for the author: what you did and any trade-offs; if an author comment needs facts that were not verified, say so here.\\nApply author comments and automatic check feedback if provided.\", s), user: JSON.stringify(payload, null, 1), attempt: chk ? chk.attempt + 1 : 1,\n  nextVersion: (versions[0] ? versions[0].version : 0) + 1 } }];"
+   }
+  },
+  {
+   "id": "edee45b1-0431-5147-8daf-5a3c6d382315",
+   "name": "Сценарий LLM",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "3sBTmrSSBlBhwhUk"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "model": "={{ $('Настройки').first().json.llm_model }}",
+      "system": "={{ $json.system }}",
+      "user": "={{ $json.user }}",
+      "schema": "={{ {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"title\", \"segments\", \"cover_text\", \"new_claims\", \"note_ru\"], \"properties\": {\"title\": {\"type\": \"string\"}, \"segments\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"idx\", \"narration\", \"visual\"], \"properties\": {\"idx\": {\"type\": \"number\"}, \"narration\": {\"type\": \"string\"}, \"visual\": {\"type\": \"string\"} } } }, \"cover_text\": {\"type\": \"string\"}, \"new_claims\": {\"type\": \"array\", \"items\": {\"type\": \"string\"} }, \"note_ru\": {\"type\": \"string\"} } } }}",
+      "schema_name": "script",
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "purpose": "сценарий"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "model",
+       "displayName": "model",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "system",
+       "displayName": "system",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "user",
+       "displayName": "user",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "schema",
+       "displayName": "schema",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      },
+      {
+       "id": "schema_name",
+       "displayName": "schema_name",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "purpose",
+       "displayName": "purpose",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "b5ca0f4e-afd6-54ca-9a5f-48b6860e0d7a",
+   "name": "Автопроверки",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const p = $('Промпт: сценарий').first().json; const s = $('Настройки').first().json;\nconst d = $('Сценарий LLM').first().json.data || {};\nconst wpm = s.words_per_minute || 150; const problems = [];\nconst wc = t => (String(t).match(/\\S+/g) || []).length;\n// scene length = its narration at the channel pace + the pause the template adds after each scene\nconst segs = (d.segments || []).map((x, k) => { const narration = String(x.narration || '').trim();\n  return { idx: k + 1, narration, visual: String(x.visual || '').trim(),\n    duration_s: Math.round((wc(narration) / wpm * 60 + 0.35) * 10) / 10 }; });\nif (segs.length !== s.scenes_n) problems.push(`Need exactly ${s.scenes_n} scenes, got ${segs.length}.`);\nsegs.forEach((x, k) => {\n  const n = wc(x.narration);\n  if (!x.narration) problems.push(`Scene ${k + 1}: empty narration.`);\n  if (!x.visual) problems.push(`Scene ${k + 1}: empty visual.`);\n  if (n > s.scene_max_words) problems.push(`Scene ${k + 1}: ${n} words, max ${s.scene_max_words} — shorten it.`);\n});\nconst total = segs.reduce((a, x) => a + wc(x.narration), 0);\nif (total > s.script_max_words) problems.push(`Total ${total} words, max ${s.script_max_words}.`);\nconst est = Math.round(segs.reduce((a, x) => a + x.duration_s, 0) * 10) / 10;\nif (est > s.max_duration_s - 2) problems.push(`Estimated video ${est}s exceeds the ${s.max_duration_s}s limit — cut words.`);\nif ((d.new_claims || []).length) problems.push('Remove statements not covered by verified claims: ' + d.new_claims.join('; '));\nif (!String(d.cover_text || '').trim()) problems.push('cover_text is empty.');\nconst ok = problems.length === 0;\nreturn [{ json: { route: ok ? 0 : (p.attempt < 3 ? 1 : 2), ok, attempt: p.attempt, problems,\n  script: { title: d.title || '', segments: segs, cover_text: d.cover_text || '', note_ru: d.note_ru || '',\n            word_count: total, est_duration_s: est } } }];"
+   }
+  },
+  {
+   "id": "9e5083da-d092-507e-9eec-308d64cedebb",
+   "name": "Результат проверки",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "4a8536ac-d2cb-5cb5-abbc-3d8524a417c6",
+   "name": "Версия",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const c = $('Автопроверки').first().json; const p = $('Промпт: сценарий').first().json;\nconst rid = $('Вход').first().json.release_id;\nreturn [{ json: { ok: c.ok, problems: c.problems, attempts: c.attempt, script: c.script, version: p.nextVersion,\n  path: `/data/media/R${rid}/script/script_v${p.nextVersion}.json` } }];"
+   }
+  },
+  {
+   "id": "6d36190b-d15f-51fb-9372-fda14957dc89",
+   "name": "Файл сценария",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media-tools:8080/write_json",
+    "options": {
+     "timeout": 120000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ path: $json.path, data: $json.script }) }}"
+   }
+  },
+  {
+   "id": "54ecc427-dfbf-5a73-92e0-7850522caf14",
+   "name": "Версия сценария",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    2640,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "kind": "script",
+      "version": "={{ $('Версия').first().json.version }}",
+      "path": "={{ $('Версия').first().json.path }}",
+      "summary": "={{ $('Версия').first().json.script.title }}",
+      "approved": "={{ false }}",
+      "content": "={{ JSON.stringify($('Версия').first().json.script) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "kind",
+       "displayName": "kind",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "version",
+       "displayName": "version",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "path",
+       "displayName": "path",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "summary",
+       "displayName": "summary",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "approved",
+       "displayName": "approved",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "content",
+       "displayName": "content",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "d795d3e6-f38b-5286-818b-0670ae54eb34",
+   "name": "Журнал",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    2880,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "stage": "",
+      "event": "={{ 'Сценарий v' + $('Версия').first().json.version + ($('Версия').first().json.ok ? ' готов' : ': автопроверка не пройдена') }}",
+      "details": "={{ $('Версия').first().json.problems.join('; ') }}",
+      "patch": "={{ ({ script_version: $('Версия').first().json.version, status: $('Версия').first().json.ok ? 'Сценарий на согласовании' : 'Сценарий: нужны правки', stage: '3. Сценарий' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "082f422e-556f-57c3-977e-ab170e0604ee",
+   "name": "Ответ",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: $('Версия').first().json }];"
+   }
+  }
+ ],
+ "connections": {
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройки": {
+   "main": [
+    [
+     {
+      "node": "Карточка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Карточка": {
+   "main": [
+    [
+     {
+      "node": "Реестр",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Реестр": {
+   "main": [
+    [
+     {
+      "node": "Версии сценария",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Версии сценария": {
+   "main": [
+    [
+     {
+      "node": "Промпт: сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Промпт: сценарий": {
+   "main": [
+    [
+     {
+      "node": "Сценарий LLM",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сценарий LLM": {
+   "main": [
+    [
+     {
+      "node": "Автопроверки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Автопроверки": {
+   "main": [
+    [
+     {
+      "node": "Результат проверки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Результат проверки": {
+   "main": [
+    [
+     {
+      "node": "Версия",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Промпт: сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Версия",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Версия": {
+   "main": [
+    [
+     {
+      "node": "Файл сценария",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Файл сценария": {
+   "main": [
+    [
+     {
+      "node": "Версия сценария",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Версия сценария": {
+   "main": [
+    [
+     {
+      "node": "Журнал",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

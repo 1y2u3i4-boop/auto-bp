@@ -1,0 +1,843 @@
+{
+ "name": "⑧ Статистика через 48 часов",
+ "nodes": [
+  {
+   "id": "4a17a07e-c507-589d-8ed6-955035800603",
+   "name": "Каждый час",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    -190
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "49f422f9-b4a6-5ab6-b33c-b7451cc70701",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    190
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"release_id\": 0}"
+   }
+  },
+  {
+   "id": "c37f96cd-dfaf-5995-9456-f8913c6295f8",
+   "name": "Настройки",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MNZ8Bqv03fS9mp0X"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "_": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "_",
+       "displayName": "_",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "8561a183-b2ec-59ef-b744-fc34be832531",
+   "name": "Опубликованные",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "status",
+       "condition": "eq",
+       "keyValue": "Опубликован на YouTube"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "97a0711d-414f-517b-9303-6745443cc4fd",
+   "name": "Пора снимать?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// a test run passes release_id to take the snapshot right away; the hourly run takes every release that is due\nconst forced = $('Вход').isExecuted ? Number($('Вход').first().json.release_id || 0) : 0;\nconst now = Date.now();\nconst due = $('Опубликованные').all().map(x => x.json)\n  .filter(r => r.id && r.youtube_id && (forced ? r.id === forced : r.stats_due_at && new Date(r.stats_due_at).getTime() <= now));\nif (!due.length) return [{ json: { route: 1 } }];\nreturn due.map(r => ({ json: { route: 0, release_id: r.id, video_id: r.youtube_id, url: r.youtube_url, topic: r.topic,\n  age_h: Math.round((now - new Date(r.published_at).getTime()) / 36e5 * 10) / 10 } }));"
+   }
+  },
+  {
+   "id": "fd97e15b-bf20-5fe9-acca-17ed2adece16",
+   "name": "Есть что снимать?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "e23b3568-e81c-506c-ac77-bdb2986d8e98",
+   "name": "Статистика YouTube",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "https://www.googleapis.com/youtube/v3/videos",
+    "options": {
+     "timeout": 60000,
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 100
+      }
+     }
+    },
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "youTubeOAuth2Api",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "part",
+       "value": "statistics,status"
+      },
+      {
+       "name": "id",
+       "value": "={{ $json.video_id }}"
+      }
+     ]
+    }
+   },
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "YtjHjqZ4WS50aV6F",
+     "name": "YouTube"
+    }
+   }
+  },
+  {
+   "id": "dbfa556a-e84c-57e9-ba44-f031b9057aa2",
+   "name": "Замер",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const due = $('Пора снимать?').all().map(x => x.json);\nreturn $input.all().map((x, k) => {\n  const r = x.json; const d = due[k]; const it = (r.items || [])[0];\n  if (r.error) return { json: Object.assign({ route: 2, error: String(r.error.message || JSON.stringify(r.error)).slice(0, 300) }, d) };\n  if (!it) return { json: Object.assign({ route: 1, error: 'Видео не найдено на YouTube' }, d) };\n  const st = it.statistics || {};\n  return { json: Object.assign({ route: 0, views: Number(st.viewCount || 0), likes: Number(st.likeCount || 0),\n    comments: Number(st.commentCount || 0), privacy: (it.status || {}).privacyStatus || '' }, d) };\n});"
+   }
+  },
+  {
+   "id": "0f34f38f-e0e0-5d4f-b51f-31d0addcc49f",
+   "name": "Замер удался?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 3,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "8b6005dc-39ac-5d1f-9046-3717ea1b7722",
+   "name": "В таблицу stats",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1920,
+    -190
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "DiikubTJX8SI5Xlx"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $json.release_id }}",
+      "platform": "youtube",
+      "video_id": "={{ $json.video_id }}",
+      "age_h": "={{ $json.age_h }}",
+      "views": "={{ $json.views }}",
+      "likes": "={{ $json.likes }}",
+      "comments": "={{ $json.comments }}",
+      "privacy": "={{ $json.privacy }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "platform",
+       "displayName": "platform",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "video_id",
+       "displayName": "video_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "age_h",
+       "displayName": "age_h",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "views",
+       "displayName": "views",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "likes",
+       "displayName": "likes",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "comments",
+       "displayName": "comments",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "privacy",
+       "displayName": "privacy",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "ec3db406-5ef9-512e-bd8f-565c9e99124f",
+   "name": "Сводка",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    -190
+   ],
+   "parameters": {
+    "jsCode": "return $('Замер удался?').all(0).map(x => x.json).map(m => ({ json: Object.assign({}, m, {\n  html: `<p>Через ${m.age_h} ч после публикации:<br>👁 Просмотры: <b>${m.views}</b><br>👍 Лайки: <b>${m.likes}</b><br>💬 Комментарии: <b>${m.comments}</b></p>`\n    + `<p><a href=\"${m.url}\">${m.url}</a> (${m.privacy})</p><p><small>Выпуск закрыт: все результаты получены.</small></p>`,\n  title: `R${m.release_id} · Статистика за 48 часов` }) }));"
+   }
+  },
+  {
+   "id": "d912f5b9-5b9b-59d8-b01d-eb3ded430538",
+   "name": "Закрыть выпуск",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    2400,
+    -190
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $json.release_id }}",
+      "stage": "",
+      "event": "Статистика 48 ч снята",
+      "details": "={{ 'Просмотры ' + $json.views + ', лайки ' + $json.likes + ', комментарии ' + $json.comments + ', возраст ' + $json.age_h + ' ч' }}",
+      "patch": "={{ ({ status: 'Закрыт', stage: '7. Статистика', closed_at: $now.toISO(), close_reason: 'Статистика 48 ч снята' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "534d0efc-591e-51dd-a653-926cf620cb51",
+   "name": "TG: статистика",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2640,
+    -190
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MIrYpD64FezL79kS"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Сводка').all()[$itemIndex].json.release_id }}",
+      "title": "={{ $('Сводка').all()[$itemIndex].json.title }}",
+      "html": "={{ $('Сводка').all()[$itemIndex].json.html }}",
+      "options": "={{ [] }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "title",
+       "displayName": "title",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "html",
+       "displayName": "html",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "options",
+       "displayName": "options",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "b31e6ff0-ab71-57a5-a35d-f180a69379bb",
+   "name": "Видео пропало",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $json.release_id }}",
+      "stage": "",
+      "event": "Статистика не снята: видео не найдено на YouTube",
+      "details": "={{ $json.url }}",
+      "patch": "={{ ({ status: 'Закрыт', stage: '7. Статистика', closed_at: $now.toISO(), close_reason: 'Видео недоступно на YouTube' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "b28fffba-5271-50e2-a195-3d91f9a4b2a4",
+   "name": "Сбой замера",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    190
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $json.release_id }}",
+      "stage": "",
+      "event": "Статистика не снята, повтор через час",
+      "details": "={{ $json.error }}",
+      "patch": "={{ {} }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Каждый час": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройки": {
+   "main": [
+    [
+     {
+      "node": "Опубликованные",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Опубликованные": {
+   "main": [
+    [
+     {
+      "node": "Пора снимать?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Пора снимать?": {
+   "main": [
+    [
+     {
+      "node": "Есть что снимать?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Есть что снимать?": {
+   "main": [
+    [
+     {
+      "node": "Статистика YouTube",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Статистика YouTube": {
+   "main": [
+    [
+     {
+      "node": "Замер",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Замер": {
+   "main": [
+    [
+     {
+      "node": "Замер удался?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Замер удался?": {
+   "main": [
+    [
+     {
+      "node": "В таблицу stats",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Видео пропало",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Сбой замера",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "В таблицу stats": {
+   "main": [
+    [
+     {
+      "node": "Сводка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сводка": {
+   "main": [
+    [
+     {
+      "node": "Закрыть выпуск",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Закрыть выпуск": {
+   "main": [
+    [
+     {
+      "node": "TG: статистика",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

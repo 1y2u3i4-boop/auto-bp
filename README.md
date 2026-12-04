@@ -1,0 +1,25 @@
+# Auto BP: конвейер коротких роликов в n8n
+
+ИИ-агент ведёт выпуск вертикального ролика до 45 секунд для канала про AI security и провалы ИИ. Все решения принимает автор: в формах n8n или кнопками в Telegram-боте.
+
+Процесс: тема → тезис и проверка фактов с веб-поиском → сценарий из 6 сцен → озвучка, картинки, музыка и обложка → сборка по шаблону (ffmpeg) и ИИ-контроль качества → тексты для YouTube Shorts, TikTok и Instagram Reels → утверждение автором → загрузка на YouTube → статистика через 48 часов.
+
+## Что в репозитории
+
+- `n8n/docker-compose.yml` — n8n и сервис `media-tools`.
+- `n8n/media-tools/` — HTTP-обёртка над ffmpeg: сборка ролика по шаблону, техпроверка, кадры и звук для ИИ-контроля.
+- `n8n/workflows/` — экспорт workflow. Главный — `main__…` (форма автора), этапы пронумерованы ②–⑧, бот — `bot__…` и `tg__…`.
+- `n8n/data-tables.json` — структура таблиц n8n и настройки канала по умолчанию (жанр, стиль, голос, модели).
+
+## Запуск
+
+1. `cp n8n/.env.example n8n/.env` и заполнить ключи.
+2. `cd n8n && docker compose up -d`, открыть http://localhost:5678.
+3. Создать в n8n таблицы из `data-tables.json` и заполнить `settings`.
+4. Создать credentials:
+   - **OpenRouter** — Header Auth, `Authorization: Bearer <ключ OpenRouter>`;
+   - **YouTube** — YouTube OAuth2 API, redirect URI `http://localhost:5678/rest/oauth2-credential/callback`.
+5. Импортировать workflow и в узлах выбрать свои таблицы и credentials: в экспорте остались ID исходного n8n.
+6. Новый выпуск: http://localhost:5678/form/new-release, или в боте `/start`, затем `/new <тема>`.
+
+Модели идут через OpenRouter: Claude Opus 5.5 (агент и фактчекинг), gpt-audio-mini (озвучка), Gemini (картинки, обложка, ИИ-контроль), Lyria (музыка). Выпуск стоит около $0.6.

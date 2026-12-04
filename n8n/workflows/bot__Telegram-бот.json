@@ -1,0 +1,903 @@
+{
+ "name": "🤖 Telegram-бот",
+ "nodes": [
+  {
+   "id": "4cf3e46c-6312-569c-a738-b69bf6a536ee",
+   "name": "Каждую минуту",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "c7e454fb-43c3-5f29-8e07-6e56237553ba",
+   "name": "Старт",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { t0: Date.now() } }];"
+   }
+  },
+  {
+   "id": "54f4bd09-4a39-5ec5-b381-fcb1ee1b4db3",
+   "name": "Бот",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "ve3hVNvD3dOIX8DO"
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "a34c42b9-0a4c-57e3-8093-222c458a08a4",
+   "name": "Состояние",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const st = {};\nfor (const it of $('Бот').all()) if (it.json && it.json.key) st[it.json.key] = it.json.value || '';\n\nconst left = 50000 - (Date.now() - $('Старт').first().json.t0);\nlet pending = null; try { pending = st.pending ? JSON.parse(st.pending) : null; } catch (e) {}\nreturn [{ json: { chat_id: st.chat_id || '', offset: Number(st.offset || 0), pending, wait_s: Math.max(0, Math.min(25, Math.floor(left / 1000))) } }];"
+   }
+  },
+  {
+   "id": "739a690f-2058-583d-bc3c-749a103dd678",
+   "name": "Новые сообщения",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/' + 'getUpdates' }}",
+    "options": {
+     "timeout": 40000
+    },
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "offset",
+       "value": "={{ $json.offset }}"
+      },
+      {
+       "name": "limit",
+       "value": "1"
+      },
+      {
+       "name": "timeout",
+       "value": "={{ $json.wait_s }}"
+      },
+      {
+       "name": "allowed_updates",
+       "value": "[\"message\",\"callback_query\"]"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "d0f85cf1-bae4-5c02-8934-1fc6d3daaad5",
+   "name": "Разбор",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const st = $('Состояние').first().json; const r = $input.first().json;\nif (!r || !r.ok) { await new Promise(res => setTimeout(res, 3000)); return [{ json: { route: 1 } }]; }  // network / API error: back off\nconst u = (r.result || [])[0];\nif (!u) return [{ json: { route: 1 } }];\nconst cb = u.callback_query; const msg = u.message;\nconst chat = String((cb ? cb.message && cb.message.chat.id : msg && msg.chat.id) || '');\nconst text = msg && typeof msg.text === 'string' ? msg.text.trim() : '';\nlet rid = 0;\nif (cb && /^d:\\d+:/.test(cb.data || '')) rid = Number(cb.data.split(':')[1]);\nelse if (!cb && st.pending && !text.startsWith('/')) rid = Number(st.pending.rid) || 0;\nreturn [{ json: { route: 0, update_id: u.update_id, chat, text, rid, cb_id: cb ? cb.id : '', cb_data: cb ? cb.data || '' : '',\n  cb_msg: cb && cb.message ? cb.message.message_id : 0 } }];"
+   }
+  },
+  {
+   "id": "f304b303-0091-51b3-b06e-628898587108",
+   "name": "Есть новое?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "b759759c-17d9-55be-9141-c846ca1cdf73",
+   "name": "Сдвинуть offset",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    1680,
+    -190
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "ve3hVNvD3dOIX8DO"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "key",
+       "condition": "eq",
+       "keyValue": "offset"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "value": "={{ String($('Разбор').first().json.update_id + 1) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "value",
+       "displayName": "value",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "3fc0384a-3da3-51d4-8959-084f8eb513ec",
+   "name": "Карточка",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    1920,
+    -190
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Разбор').first().json.rid }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "291fc8c1-b69b-5ab7-87e0-0ee7e22325f8",
+   "name": "Действие",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    -190
+   ],
+   "parameters": {
+    "jsCode": "const p = $('Разбор').first().json; const st = $('Состояние').first().json;\nconst card = $('Карточка').first().json || {};\nconst NEED_COMMENT = ['Уточнить тезис', 'Внести правки', 'Вернуться к тезису', 'Вернуть с замечаниями'];\nconst HELP = 'Я бот выпуска роликов.\\n\\n/new <тема> — начать выпуск. Пожелания можно написать со второй строки.\\n\\n'\n  + 'Когда понадобится ваше решение (тезис, сценарий, готовый пакет), пришлю сообщение с кнопками. Отвечать можно и здесь, и в форме n8n.';\nconst STALE = 'Это решение уже неактуально: выпуск ушёл дальше или ответ уже дан в форме.';\nconst out = o => [{ json: Object.assign({ route: 0, chat: p.chat, cb_id: p.cb_id, cb_msg: 0, reply: '' }, o) }];\nif (!p.chat) return [{ json: { route: 5 } }];\nif (!st.chat_id) {\n  if (p.text.startsWith('/start')) return out({ route: 1, reply: '✅ Этот чат привязан как чат автора.\\n\\n' + HELP });\n  return [{ json: { route: 5 } }];\n}\nif (p.chat !== String(st.chat_id)) return [{ json: { route: 5 } }];\nconst formUrl = String(card.form_url || '');\nconst statusUrl = formUrl.replace(/(\\/form-waiting\\/\\d+)/, '$1/n8n-execution-status');\nlet opts = []; try { opts = JSON.parse(card.wait_options || '[]'); } catch (e) {}\nif (p.cb_id) {\n  const [, , key, idx] = p.cb_data.split(':');\n  const option = opts[Number(idx)];\n  if (!card.id || !key || card.wait_key !== key || !option) return out({ reply: STALE, cb_msg: p.cb_msg });\n  if (NEED_COMMENT.includes(option))\n    return out({ route: 2, pending: JSON.stringify({ rid: card.id, key, option }), cb_msg: p.cb_msg,\n      reply: `«${option}». Напишите комментарий одним сообщением или «-», чтобы без комментария.` });\n  return out({ route: 3, rid: card.id, option, comment: '', url: formUrl, status_url: statusUrl, cb_msg: p.cb_msg });\n}\nif (st.pending && !p.text.startsWith('/')) {\n  const pd = st.pending;\n  if (!card.id || card.wait_key !== pd.key) return out({ route: 2, pending: '', reply: STALE });\n  return out({ route: 3, rid: card.id, option: pd.option, comment: p.text === '-' ? '' : p.text, url: formUrl, status_url: statusUrl });\n}\nif (/^\\/new(@\\w+)?(\\s|$)/.test(p.text)) {\n  const rest = p.text.replace(/^\\/new(@\\w+)?/, '').trim();\n  if (!rest) return out({ reply: 'Напишите тему после команды, например:\\n/new Почему у осьминога три сердца' });\n  const [topic, ...wishes] = rest.split('\\n');\n  return out({ route: 4, topic: topic.trim(), wishes: wishes.join('\\n').trim() });\n}\nif (p.text === '/cancel' && st.pending) return out({ route: 2, pending: '', reply: 'Хорошо, комментарий отменён. Кнопки в последнем сообщении снова работают.' });\nreturn out({ reply: HELP });"
+   }
+  },
+  {
+   "id": "fdecdc1b-5021-5920-92aa-0a8050a336c7",
+   "name": "Что делать",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2400,
+    -190
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 6,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "354a30b3-d232-5993-a211-6f8bf1c6eb90",
+   "name": "Привязать чат",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    2640,
+    -570
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "ve3hVNvD3dOIX8DO"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "key",
+       "condition": "eq",
+       "keyValue": "chat_id"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "value": "={{ $('Действие').first().json.chat }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "value",
+       "displayName": "value",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "81bc27b2-c864-5307-b4cc-8f4769c1d53a",
+   "name": "Ждать комментарий",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    2640,
+    -380
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "ve3hVNvD3dOIX8DO"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "key",
+       "condition": "eq",
+       "keyValue": "pending"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "value": "={{ $('Действие').first().json.pending }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "value",
+       "displayName": "value",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "b40ff7bd-06ab-57af-aab4-9afc1421f3fd",
+   "name": "Сбросить ожидание",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    2640,
+    -190
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "update",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "ve3hVNvD3dOIX8DO"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "key",
+       "condition": "eq",
+       "keyValue": "pending"
+      }
+     ]
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "value": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "value",
+       "displayName": "value",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "7ca8c398-b2d6-5269-89ab-57c7f1b8f3b1",
+   "name": "Форма ждёт?",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2880,
+    -190
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Действие').first().json.status_url }}",
+    "options": {
+     "timeout": 15000,
+     "response": {
+      "response": {
+       "responseFormat": "text",
+       "outputPropertyName": "data"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "a2903ce5-b60c-5625-a4d9-2bd3b8e948d6",
+   "name": "Можно отправить?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3120,
+    -190
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { route: String($json.data || '').trim() === 'form-waiting' ? 0 : 1 } }];"
+   }
+  },
+  {
+   "id": "57ea0146-9cf9-5e6a-b5a7-5493ac75a1cc",
+   "name": "Отправлять?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    3360,
+    -190
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "d923705f-b6ec-5e31-98d7-18972d701150",
+   "name": "Отправить решение",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    3600,
+    -380
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Действие').first().json.url }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendBody": true,
+    "contentType": "multipart-form-data",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "field-1",
+       "value": "={{ JSON.stringify([$('Действие').first().json.option]) }}"
+      },
+      {
+       "name": "field-2",
+       "value": "={{ $('Действие').first().json.comment }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "255c1190-f9a7-5c2e-8cb9-c16256022f4c",
+   "name": "Запустить выпуск",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2640,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://localhost:5678/form/new-release",
+    "options": {
+     "timeout": 30000
+    },
+    "sendBody": true,
+    "contentType": "multipart-form-data",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "field-0",
+       "value": "={{ $('Действие').first().json.topic }}"
+      },
+      {
+       "name": "field-1",
+       "value": "={{ $('Действие').first().json.wishes }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "41bd32a4-38ab-5e7c-8cc3-fbafd6815cce",
+   "name": "Ответ",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "executeOnce": true,
+   "position": [
+    3840,
+    -190
+   ],
+   "parameters": {
+    "jsCode": "const a = $('Действие').first().json;\nconst ran = name => $(name).isExecuted ? $(name).first().json : null;\nlet reply = a.reply || ''; let strip = a.cb_msg || 0;\nif (a.route === 3) {\n  const r = ran('Отправить решение');\n  if (r && !r.error) reply = `✅ Принято: «${a.option}»` + (a.comment ? `\\nКомментарий: ${a.comment}` : '') + '\\nПродолжаю, напишу, когда понадобится следующее решение.';\n  else { reply = 'Не получилось передать решение: выпуск сейчас не ждёт ответа (возможно, вы уже ответили в форме).'; }\n}\nif (a.route === 4) {\n  const r = ran('Запустить выпуск');\n  reply = r && !r.error ? `🚀 Запустил выпуск «${a.topic}».\\nТезис с проверкой фактов пришлю сюда через 1–2 минуты.`\n    : 'Не удалось запустить выпуск: ' + String((r && r.error && (r.error.message || JSON.stringify(r.error))) || 'нет ответа от n8n').slice(0, 300);\n}\nconst calls = [];\nif (a.cb_id) calls.push({ method: 'answerCallbackQuery', body: { callback_query_id: a.cb_id } });\nif (strip) calls.push({ method: 'editMessageReplyMarkup', body: { chat_id: a.chat, message_id: strip, reply_markup: { inline_keyboard: [] } } });\nif (reply) calls.push({ method: 'sendMessage', body: { chat_id: a.chat, text: reply } });\nreturn calls.map(x => ({ json: x }));"
+   }
+  },
+  {
+   "id": "691176a8-ea95-5ff4-bfa4-1a79f6df5fc2",
+   "name": "Telegram API",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    4080,
+    -190
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ 'https://api.telegram.org/bot' + $env.TELEGRAM_BOT_TOKEN + '/' + $json.method }}",
+    "options": {
+     "timeout": 30000,
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 100
+      }
+     }
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}"
+   }
+  },
+  {
+   "id": "ed2bc350-37ce-5d3b-888c-aefdb04ae5c2",
+   "name": "Ещё круг?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "executeOnce": true,
+   "position": [
+    4320,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { route: Date.now() - $('Старт').first().json.t0 < 48000 ? 0 : 1 } }];"
+   }
+  },
+  {
+   "id": "2eb80026-2467-5ac1-92a3-742dcce78260",
+   "name": "Продолжить?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    4560,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  }
+ ],
+ "connections": {
+  "Каждую минуту": {
+   "main": [
+    [
+     {
+      "node": "Старт",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Старт": {
+   "main": [
+    [
+     {
+      "node": "Бот",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Бот": {
+   "main": [
+    [
+     {
+      "node": "Состояние",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Состояние": {
+   "main": [
+    [
+     {
+      "node": "Новые сообщения",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Новые сообщения": {
+   "main": [
+    [
+     {
+      "node": "Разбор",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Разбор": {
+   "main": [
+    [
+     {
+      "node": "Есть новое?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Есть новое?": {
+   "main": [
+    [
+     {
+      "node": "Сдвинуть offset",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ещё круг?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сдвинуть offset": {
+   "main": [
+    [
+     {
+      "node": "Карточка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Карточка": {
+   "main": [
+    [
+     {
+      "node": "Действие",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Действие": {
+   "main": [
+    [
+     {
+      "node": "Что делать",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Что делать": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Привязать чат",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ждать комментарий",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Сбросить ожидание",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Запустить выпуск",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ещё круг?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Привязать чат": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ждать комментарий": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сбросить ожидание": {
+   "main": [
+    [
+     {
+      "node": "Форма ждёт?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Форма ждёт?": {
+   "main": [
+    [
+     {
+      "node": "Можно отправить?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Можно отправить?": {
+   "main": [
+    [
+     {
+      "node": "Отправлять?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Отправлять?": {
+   "main": [
+    [
+     {
+      "node": "Отправить решение",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Отправить решение": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Запустить выпуск": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ответ": {
+   "main": [
+    [
+     {
+      "node": "Telegram API",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Telegram API": {
+   "main": [
+    [
+     {
+      "node": "Ещё круг?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Продолжить?": {
+   "main": [
+    [
+     {
+      "node": "Бот",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ещё круг?": {
+   "main": [
+    [
+     {
+      "node": "Продолжить?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "saveManualExecutions": true,
+  "saveDataSuccessExecution": "none"
+ }
+}

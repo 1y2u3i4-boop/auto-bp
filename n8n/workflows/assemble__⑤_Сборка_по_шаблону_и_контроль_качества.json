@@ -1,0 +1,707 @@
+{
+ "name": "⑤ Сборка по шаблону и контроль качества",
+ "nodes": [
+  {
+   "id": "41d65353-49d5-5a52-be74-c2cdcf432513",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"release_id\": 0}"
+   }
+  },
+  {
+   "id": "f7e568ae-3571-560b-9999-f074a3eac830",
+   "name": "Настройки",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MNZ8Bqv03fS9mp0X"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "_": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "_",
+       "displayName": "_",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "4a512f35-bf33-56e7-82f0-911949f8ded3",
+   "name": "Карточка",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "254140bd-6835-5d2c-8d1c-6efaa55e678d",
+   "name": "Сценарий",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "kind",
+       "condition": "eq",
+       "keyValue": "script"
+      },
+      {
+       "keyName": "version",
+       "condition": "eq",
+       "keyValue": "={{ $('Карточка').first().json.script_version }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "141a1e45-3090-53ba-9596-19a0f964d94f",
+   "name": "Все задачи",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "UMn6cFGhz5IF0tl7"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "ec450d17-0679-5426-89bd-3f1295f696eb",
+   "name": "Материалы",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const r = $('Карточка').first().json; const sc = JSON.parse($('Сценарий').first().json.content);\nconst s = $('Настройки').first().json;\nconst latest = {};\nfor (const x of $('Все задачи').all()) {\n  const j = x.json;\n  if (!j.id || j.status !== 'done') continue;\n  if (j.kind !== 'music' && Number(j.version) !== Number(r.script_version)) continue;\n  const k = j.kind + ':' + j.idx; if (!latest[k] || j.id > latest[k].id) latest[k] = j;\n}\nconst scenes = sc.segments.map(seg => ({ idx: seg.idx, text: seg.narration,\n  image: (latest['image:' + seg.idx] || {}).output_path, audio: (latest['voice:' + seg.idx] || {}).output_path }));\nconst lack = scenes.filter(x => !x.image || !x.audio).map(x => x.idx);\nif (lack.length) throw new Error('Не готовы сцены: ' + lack.join(', '));\nconst music = s.music_model && latest['music:0'] ? latest['music:0'].output_path : '';\nconst cover = latest['cover:0'];\nconst rev = (r.revisions || 0) + 1;\nreturn [{ json: { scenes, music, cover_path: cover ? cover.output_path : '', script: sc, rev,\n  out: `/data/media/R${r.id}/video/video_v${r.script_version}_r${rev}_${Date.now()}.mp4` } }];"
+   }
+  },
+  {
+   "id": "18f6d8ea-471f-5387-afc9-10cf068dd8a6",
+   "name": "Сборка по шаблону",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media-tools:8080/slideshow",
+    "options": {
+     "timeout": 900000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ scenes: $json.scenes, output: $json.out, music: $json.music, music_volume: $('Настройки').first().json.music_volume, subtitles: $('Настройки').first().json.subtitles }) }}"
+   }
+  },
+  {
+   "id": "b8d1e378-9390-59f9-b936-2efc43d8fef9",
+   "name": "Техпроверка",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media-tools:8080/analyze",
+    "options": {
+     "timeout": 300000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ path: $('Материалы').first().json.out, max_duration: $('Настройки').first().json.max_duration_s }) }}"
+   }
+  },
+  {
+   "id": "6eaf1547-4ed3-5641-a845-e738ec925f87",
+   "name": "Кадры",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media-tools:8080/frames",
+    "options": {
+     "timeout": 120000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ path: $('Материалы').first().json.out, count: 6 }) }}"
+   }
+  },
+  {
+   "id": "af0ab015-e4d5-5283-bc88-ddc9b1e949a3",
+   "name": "Аудио",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media-tools:8080/audio",
+    "options": {
+     "timeout": 120000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ path: $('Материалы').first().json.out }) }}"
+   }
+  },
+  {
+   "id": "220b565e-9ea5-54c6-9e7d-1c5cd4504965",
+   "name": "Реестр",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1dbHMYWLUaFX9Mr4"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "status",
+       "condition": "eq",
+       "keyValue": "active"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "c9bf66ca-556e-5a5d-8b1b-5ef817e537ca",
+   "name": "Промпт: контроль",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const fill = (t, v) => t.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined && v[k] !== '' ? String(v[k]) : m));\n\nconst s = $('Настройки').first().json; const m = $('Материалы').first().json;\nconst tl = $('Сборка по шаблону').first().json.timeline || [];\nconst segs = m.script.segments.map(x => { const t = tl.find(b => b.idx === x.idx) || {};\n  return { scene: x.idx, from_s: t.start, to_s: t.end, narration: x.narration }; });\nconst claims = $('Реестр').all().map(x => x.json).filter(x => x.id).map(x => ({ text: x.claim, verdict: x.verdict, caveat: x.caveat }));\nconst content = [{ type: 'text', text: JSON.stringify({ script_scenes: segs, verified_claims: claims, background_music_expected: !!m.music }, null, 1) },\n  { type: 'text', text: 'Audio track of the final video:' },\n  { type: 'input_audio', input_audio: { data: $('Аудио').first().json.b64, format: 'mp3' } }];\nfor (const f of $('Кадры').first().json.frames) {\n  content.push({ type: 'text', text: `Frame at t=${f.t}s:` });\n  content.push({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + f.b64 } });\n}\nreturn [{ json: { system: fill(\"You are the quality controller for a short video in {language}, at most {max_duration_s} seconds, made by the channel template: AI-generated still illustrations with a slow camera move, one per scene, a synthesized narrator voice and background music.\\nYou get the approved script (narration per scene with time ranges), the verified claims with caveats, whether background music is expected, the full audio track of the final video, and frames sampled at the given timestamps. Burned-in subtitles at the bottom of frames are expected.\\nReport:\\n1) transcript — what the narrator actually says.\\n2) narration_matches_script — does the speech match the script (no missing, extra or changed words that alter meaning; numbers and names correct)? List mismatches with approximate time.\\n3) voice_consistent — the same narrator voice throughout, no speaker switch between scenes.\\n4) music_ok — if music is expected: it is present and does not drown the voice; if music is not expected: true.\\n5) visual_issues — frames that contradict or distort the script or claims, show readable words (other than the subtitles) that are wrong or misleading, watermarks or real logos, look broken (artifacts, deformed objects, hands or faces), or show recognizable real people. Decorative abstract glyphs and glitch shapes are fine.\\nSeverity \\\"critical\\\" = changes meaning, misleading, unusable or a rights risk; \\\"minor\\\" = cosmetic.\\noverall = \\\"fail\\\" if any critical issue, otherwise \\\"pass\\\". notes_ru — 1–3 sentences in Russian for the author.\", s), content } }];"
+   }
+  },
+  {
+   "id": "c21ae34e-0160-5af7-a836-ac226d7398d9",
+   "name": "ИИ-контроль",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    2880,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "3sBTmrSSBlBhwhUk"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "model": "={{ $('Настройки').first().json.qc_model }}",
+      "system": "={{ $json.system }}",
+      "content": "={{ $json.content }}",
+      "schema": "={{ {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"transcript\", \"narration_matches_script\", \"mismatches\", \"voice_consistent\", \"music_ok\", \"visual_issues\", \"overall\", \"notes_ru\"], \"properties\": {\"transcript\": {\"type\": \"string\"}, \"narration_matches_script\": {\"type\": \"boolean\"}, \"mismatches\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"t\", \"issue\", \"severity\"], \"properties\": {\"t\": {\"type\": \"number\"}, \"issue\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"critical\", \"minor\"]} } } }, \"voice_consistent\": {\"type\": \"boolean\"}, \"music_ok\": {\"type\": \"boolean\"}, \"visual_issues\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"t\", \"issue\", \"severity\"], \"properties\": {\"t\": {\"type\": \"number\"}, \"issue\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"critical\", \"minor\"]} } } }, \"overall\": {\"type\": \"string\", \"enum\": [\"pass\", \"fail\"]}, \"notes_ru\": {\"type\": \"string\"} } } }}",
+      "schema_name": "qc",
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "purpose": "ИИ-контроль"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "model",
+       "displayName": "model",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "system",
+       "displayName": "system",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "content",
+       "displayName": "content",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "array",
+       "removed": false
+      },
+      {
+       "id": "schema",
+       "displayName": "schema",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      },
+      {
+       "id": "schema_name",
+       "displayName": "schema_name",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "purpose",
+       "displayName": "purpose",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "255fb353-9586-5519-83b3-484ca88b772a",
+   "name": "Протокол",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const a = $('Техпроверка').first().json; const qcr = $('ИИ-контроль').first().json; const qc = qcr.data || null;\nconst m = $('Материалы').first().json; const sc = m.script;\nconst tl = $('Сборка по шаблону').first().json.timeline || [];\nconst sceneAt = x => (tl.find(b => x >= b.start && x < b.end) || tl[tl.length - 1] || {}).idx;\nconst issues = [];\nfor (const c of (a.checks || [])) if (!c.ok) issues.push({ source: 'техника', critical: !!c.critical, text: `${c.check}: ${c.details}`, clip: null });\nif (qc) {\n  for (const x of qc.mismatches || []) issues.push({ source: 'речь', critical: x.severity === 'critical', text: x.issue, clip: sceneAt(x.t), t: x.t });\n  for (const x of qc.visual_issues || []) issues.push({ source: 'картинка', critical: x.severity === 'critical', text: x.issue, clip: sceneAt(x.t), t: x.t });\n  if (qc.voice_consistent === false) issues.push({ source: 'голос', critical: true, text: 'Голос диктора меняется между сценами', clip: null });\n  if (qc.music_ok === false) issues.push({ source: 'музыка', critical: false, text: 'Музыки нет или она заглушает голос', clip: null });\n} else {\n  issues.push({ source: 'ИИ-контроль', critical: false, text: 'ИИ-контроль не выполнен: ' + String((qcr.error && (qcr.error.message || qcr.error)) || '').slice(0, 200), clip: null });\n}\nif (!m.music) issues.push({ source: 'музыка', critical: false, text: 'Ролик собран без музыки', clip: null });\nconst critical = issues.filter(x => x.critical);\nlet regen = [...new Set(critical.map(x => x.clip).filter(Boolean))];\nif (critical.some(x => !x.clip)) regen = sc.segments.map(x => x.idx);\nreturn [{ json: { ok: critical.length === 0, video_path: m.out, cover_path: m.cover_path, duration: a.duration,\n  checks: a.checks || [], transcript: qc ? qc.transcript : '', qc_notes: qc ? qc.notes_ru : '', issues, regen_clips: regen,\n  feedback: critical.map(x => x.text).join('; ').slice(0, 800), rev: m.rev, timeline: tl } }];"
+   }
+  },
+  {
+   "id": "8ac0b486-c28c-5ec3-8bab-6b3c09894550",
+   "name": "Журнал",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    3360,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "stage": "",
+      "event": "={{ $('Протокол').first().json.ok ? 'Сборка: контроль пройден' : 'Сборка: найдены критичные дефекты' }}",
+      "details": "={{ $('Протокол').first().json.issues.map(x => x.source + ': ' + x.text).join('; ') }}",
+      "patch": "={{ ({ status: $('Протокол').first().json.ok ? 'Контроль пройден' : 'Контроль: дефекты', stage: '5. Сборка и приёмка' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "9b3b172b-3e30-536a-88e3-ddf3b6c19392",
+   "name": "Ответ",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3600,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: $('Протокол').first().json }];"
+   }
+  }
+ ],
+ "connections": {
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройки": {
+   "main": [
+    [
+     {
+      "node": "Карточка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Карточка": {
+   "main": [
+    [
+     {
+      "node": "Сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сценарий": {
+   "main": [
+    [
+     {
+      "node": "Все задачи",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Все задачи": {
+   "main": [
+    [
+     {
+      "node": "Материалы",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Материалы": {
+   "main": [
+    [
+     {
+      "node": "Сборка по шаблону",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сборка по шаблону": {
+   "main": [
+    [
+     {
+      "node": "Техпроверка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Техпроверка": {
+   "main": [
+    [
+     {
+      "node": "Кадры",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Кадры": {
+   "main": [
+    [
+     {
+      "node": "Аудио",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Аудио": {
+   "main": [
+    [
+     {
+      "node": "Реестр",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Реестр": {
+   "main": [
+    [
+     {
+      "node": "Промпт: контроль",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Промпт: контроль": {
+   "main": [
+    [
+     {
+      "node": "ИИ-контроль",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ИИ-контроль": {
+   "main": [
+    [
+     {
+      "node": "Протокол",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Протокол": {
+   "main": [
+    [
+     {
+      "node": "Журнал",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал": {
+   "main": [
+    [
+     {
+      "node": "Ответ",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

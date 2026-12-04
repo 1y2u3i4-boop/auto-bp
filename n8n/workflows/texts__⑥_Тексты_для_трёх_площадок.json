@@ -1,0 +1,392 @@
+{
+ "name": "⑥ Тексты для трёх площадок",
+ "nodes": [
+  {
+   "id": "2ac3fb94-fff9-5745-bb77-bf111ead6488",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"release_id\": 0, \"feedback\": \"\"}"
+   }
+  },
+  {
+   "id": "4355a2e5-bfab-54e4-878f-b8aa71d515bc",
+   "name": "Настройки",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MNZ8Bqv03fS9mp0X"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "_": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "_",
+       "displayName": "_",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "15c39ec6-7687-57f3-838b-248475dbc7c6",
+   "name": "Карточка",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "XzZ6HIOtorHH2DyP"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "c08a86b0-e3fb-5a46-b28a-336f84b7376b",
+   "name": "Сценарий",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "kind",
+       "condition": "eq",
+       "keyValue": "script"
+      },
+      {
+       "keyName": "version",
+       "condition": "eq",
+       "keyValue": "={{ $('Карточка').first().json.script_version }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "3a967c8e-b11f-59aa-a7b3-8b616c7cf73a",
+   "name": "Реестр",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "1dbHMYWLUaFX9Mr4"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "status",
+       "condition": "eq",
+       "keyValue": "active"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "a90ea651-5776-5cac-9532-5fd261dfec24",
+   "name": "Промпт: тексты",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const fill = (t, v) => t.replace(/\\{(\\w+)\\}/g, (m, k) => (v[k] !== undefined && v[k] !== '' ? String(v[k]) : m));\n\nconst s = $('Настройки').first().json; const r = $('Карточка').first().json;\nconst sc = JSON.parse($('Сценарий').first().json.content);\nconst claims = $('Реестр').all().map(x => x.json).filter(x => x.id);\nconst sources = []; const seen = new Set();\nfor (const c of claims) for (const src of JSON.parse(c.sources || '[]')) if (src.url && !seen.has(src.url)) { seen.add(src.url); sources.push(src); }\nlet th = {}; try { th = JSON.parse(r.thesis || '{}'); } catch (e) {}\nconst payload = { title: sc.title, thesis: th.thesis || '', narration: sc.segments.map(x => x.narration).join(' '),\n  verified_claims: claims.map(c => ({ text: c.claim, caveat: c.caveat })), sources };\nconst fb = $('Вход').first().json.feedback;\nif (fb) payload.author_feedback = fb;\nreturn [{ json: { system: fill(\"Канал: {channel_description}\\nЖанр: {genre}. Аудитория: {audience}. Тон: {tone}. Язык роликов: {language}.\\nПлощадки: YouTube Shorts, TikTok, Instagram Reels. Длительность ролика — не больше {max_duration_s} секунд.\\nПравила канала: {channel_rules}\\n\\nWrite publication texts for this one video on three platforms, in {language}. Use only the approved script and verified claims: no new facts or promises, no clickbait beyond what the video delivers; keep the caveat if a text states the related claim.\\nYouTube Shorts: title up to 90 characters; description of 2–4 sentences, then \\\"Sources:\\\" with the provided source URLs (if any), then 3–5 hashtags including #shorts.\\nTikTok: caption up to 300 characters including 3–5 hashtags.\\nInstagram Reels: caption of 2–4 sentences plus 5–8 hashtags; name the sources if there are any.\\nai_disclosure: one short line that discloses AI-generated images, voice and music.\\nself_check: no_new_claims, caveats_kept, language_ok — booleans; notes — one sentence in Russian.\\nIf author feedback on previous texts is provided, apply it.\", s), user: JSON.stringify(payload, null, 1), sources } }];"
+   }
+  },
+  {
+   "id": "5c91f74f-f310-5d3e-88aa-3b4490cd5cdb",
+   "name": "Тексты LLM",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "3sBTmrSSBlBhwhUk"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "model": "={{ $('Настройки').first().json.llm_model }}",
+      "system": "={{ $json.system }}",
+      "user": "={{ $json.user }}",
+      "schema": "={{ {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"youtube\", \"tiktok\", \"instagram\", \"ai_disclosure\", \"self_check\"], \"properties\": {\"youtube\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"title\", \"description\", \"hashtags\"], \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"hashtags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"} } } }, \"tiktok\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"caption\", \"hashtags\"], \"properties\": {\"caption\": {\"type\": \"string\"}, \"hashtags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"} } } }, \"instagram\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"caption\", \"hashtags\"], \"properties\": {\"caption\": {\"type\": \"string\"}, \"hashtags\": {\"type\": \"array\", \"items\": {\"type\": \"string\"} } } }, \"ai_disclosure\": {\"type\": \"string\"}, \"self_check\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"no_new_claims\", \"caveats_kept\", \"language_ok\", \"notes\"], \"properties\": {\"no_new_claims\": {\"type\": \"boolean\"}, \"caveats_kept\": {\"type\": \"boolean\"}, \"language_ok\": {\"type\": \"boolean\"}, \"notes\": {\"type\": \"string\"} } } } } }}",
+      "schema_name": "texts",
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "purpose": "тексты площадок"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "model",
+       "displayName": "model",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "system",
+       "displayName": "system",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "user",
+       "displayName": "user",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "schema",
+       "displayName": "schema",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      },
+      {
+       "id": "schema_name",
+       "displayName": "schema_name",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "purpose",
+       "displayName": "purpose",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "40da4d5c-7103-5bb8-9ea6-a1da4f4b40be",
+   "name": "Проверка текстов",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const t = $input.first().json.data || {}; const problems = [];\nconst yt = t.youtube || {}, tt = t.tiktok || {}, ig = t.instagram || {};\nif ((yt.title || '').length > 100) problems.push('YouTube: заголовок длиннее 100 символов');\nif ((yt.description || '').length > 5000) problems.push('YouTube: описание длиннее 5000 символов');\nif (((tt.caption || '') + ' ' + (tt.hashtags || []).join(' ')).length > 2200) problems.push('TikTok: подпись длиннее 2200 символов');\nif (((ig.caption || '') + ' ' + (ig.hashtags || []).join(' ')).length > 2200) problems.push('Instagram: подпись длиннее 2200 символов');\nconst sc = t.self_check || {};\nif (sc.no_new_claims === false) problems.push('Самопроверка: в текстах могут быть новые утверждения');\nif (sc.caveats_kept === false) problems.push('Самопроверка: оговорки могли потеряться');\nif (sc.language_ok === false) problems.push('Самопроверка: есть вопросы к языку');\nreturn [{ json: { texts: t, problems, sources: $('Промпт: тексты').first().json.sources } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройки": {
+   "main": [
+    [
+     {
+      "node": "Карточка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Карточка": {
+   "main": [
+    [
+     {
+      "node": "Сценарий",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сценарий": {
+   "main": [
+    [
+     {
+      "node": "Реестр",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Реестр": {
+   "main": [
+    [
+     {
+      "node": "Промпт: тексты",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Промпт: тексты": {
+   "main": [
+    [
+     {
+      "node": "Тексты LLM",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Тексты LLM": {
+   "main": [
+    [
+     {
+      "node": "Проверка текстов",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

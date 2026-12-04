@@ -1,0 +1,718 @@
+{
+ "name": "⑦ Публикация на YouTube",
+ "nodes": [
+  {
+   "id": "cbb9ee7b-0908-5cda-9867-e86000dcd472",
+   "name": "Вход",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "inputSource": "jsonExample",
+    "jsonExample": "{\"release_id\": 0}"
+   }
+  },
+  {
+   "id": "cdfa6504-a180-5037-9629-78e1d1832f2b",
+   "name": "Настройки",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "MNZ8Bqv03fS9mp0X"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "_": ""
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "_",
+       "displayName": "_",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "639a3b7e-60a0-5288-92cb-804419518ff3",
+   "name": "Пакет",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "resource": "row",
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "rHzjlw0lTXbdeqZe"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "release_id",
+       "condition": "eq",
+       "keyValue": "={{ $('Вход').first().json.release_id }}"
+      },
+      {
+       "keyName": "kind",
+       "condition": "eq",
+       "keyValue": "package"
+      },
+      {
+       "keyName": "approved",
+       "condition": "eq",
+       "keyValue": "={{ true }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "6de0a275-9b48-5c97-a863-0789658bf7c7",
+   "name": "Метаданные",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const s = $('Настройки').first().json;\nconst vs = $('Пакет').all().map(x => x.json).filter(x => x.id).sort((a, b) => b.version - a.version);\nif (!vs.length) throw new Error('Нет утверждённого автором пакета: без утверждения публикация запрещена');\nconst p = JSON.parse(vs[0].content); const t = p.texts || {}; const yt = t.youtube || {};\nconst clean = x => String(x || '').replace(/[<>]/g, '');\nlet description = clean(yt.description);\nconst missingTags = (yt.hashtags || []).filter(h => !description.includes(h));\nif (missingTags.length) description += '\\n\\n' + missingTags.join(' ');\nif (t.ai_disclosure) description += '\\n\\n' + clean(t.ai_disclosure);\nconst tags = [...new Set((yt.hashtags || []).map(h => String(h).replace(/^#/, '').trim()).filter(Boolean))];\nconst meta = {\n  snippet: { title: clean(yt.title).slice(0, 100), description: description.slice(0, 4900), tags, categoryId: String(s.youtube_category || '28') },\n  status: { privacyStatus: s.youtube_privacy || 'private', selfDeclaredMadeForKids: false, containsSyntheticMedia: true } };\nreturn [{ json: { meta, video: p.video, cover: p.cover, rev: p.rev } }];"
+   }
+  },
+  {
+   "id": "ed15c5be-464a-5924-a33f-2cf5eaa65f39",
+   "name": "Начать загрузку",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://www.googleapis.com/upload/youtube/v3/videos",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true
+      }
+     }
+    },
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "youTubeOAuth2Api",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "uploadType",
+       "value": "resumable"
+      },
+      {
+       "name": "part",
+       "value": "snippet,status"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "X-Upload-Content-Type",
+       "value": "video/mp4"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.meta) }}"
+   },
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "YtjHjqZ4WS50aV6F",
+     "name": "YouTube"
+    }
+   }
+  },
+  {
+   "id": "c756f038-7609-57b0-90c2-0a159fdbc3be",
+   "name": "Сессия загрузки",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const r = $input.first().json; const h = r.headers || {};\nconst location = h.location || h.Location || '';\nif (!location) return [{ json: { route: 1, error: 'YouTube не начал загрузку: ' + String((r.error && (r.error.message || JSON.stringify(r.error))) || JSON.stringify(r.body || r)).slice(0, 600) } }];\nreturn [{ json: { route: 0, location } }];"
+   }
+  },
+  {
+   "id": "83325887-251d-5c83-8b62-8377b37e3c65",
+   "name": "Загрузка начата?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "07d28430-b715-56c6-9565-b16d9a56e9c5",
+   "name": "Файл видео",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    1680,
+    -190
+   ],
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "={{ $('Метаданные').first().json.video }}"
+   }
+  },
+  {
+   "id": "4dc5a4cc-9231-5798-a661-b8bb1b6f6d53",
+   "name": "Загрузить видео",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1920,
+    -190
+   ],
+   "parameters": {
+    "method": "PUT",
+    "url": "={{ $('Сессия загрузки').first().json.location }}",
+    "options": {
+     "timeout": 900000
+    },
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "youTubeOAuth2Api",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "video/mp4"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "binaryData",
+    "inputDataFieldName": "data"
+   },
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "YtjHjqZ4WS50aV6F",
+     "name": "YouTube"
+    }
+   }
+  },
+  {
+   "id": "b7755464-86d8-56a4-a51f-3d6e9358ec7c",
+   "name": "Видео на YouTube",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    -190
+   ],
+   "parameters": {
+    "jsCode": "const r = $input.first().json;\nif (!r.id) return [{ json: { route: 1, error: 'Загрузка не завершилась: ' + String((r.error && (r.error.message || JSON.stringify(r.error))) || JSON.stringify(r)).slice(0, 600) } }];\nreturn [{ json: { route: 0, video_id: r.id, url: `https://www.youtube.com/shorts/${r.id}`,\n  privacy: (r.status && r.status.privacyStatus) || '', upload_status: (r.status && r.status.uploadStatus) || '' } }];"
+   }
+  },
+  {
+   "id": "7b245cd6-145e-538c-affe-57837f5c503e",
+   "name": "Загружено?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2400,
+    -190
+   ],
+   "parameters": {
+    "mode": "expression",
+    "numberOutputs": 2,
+    "output": "={{ $json.route }}"
+   }
+  },
+  {
+   "id": "2aa42ab2-c503-592d-affc-470f5f85bfed",
+   "name": "Файл обложки",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "onError": "continueRegularOutput",
+   "position": [
+    2640,
+    -380
+   ],
+   "parameters": {
+    "operation": "read",
+    "fileSelector": "={{ $('Метаданные').first().json.cover }}"
+   }
+  },
+  {
+   "id": "8fb8d0a2-3e4a-594b-8681-630def57edb2",
+   "name": "Поставить обложку",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2880,
+    -380
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://www.googleapis.com/upload/youtube/v3/thumbnails/set",
+    "options": {
+     "timeout": 120000
+    },
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "youTubeOAuth2Api",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "videoId",
+       "value": "={{ $('Видео на YouTube').first().json.video_id }}"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "image/jpeg"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "binaryData",
+    "inputDataFieldName": "data"
+   },
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "YtjHjqZ4WS50aV6F",
+     "name": "YouTube"
+    }
+   }
+  },
+  {
+   "id": "f9fdaea9-fd59-52c4-a674-fbdddd58b604",
+   "name": "Журнал: опубликовано",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    3120,
+    -380
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "stage": "",
+      "event": "Опубликовано на YouTube",
+      "details": "={{ $('Видео на YouTube').first().json.url + ' (' + $('Видео на YouTube').first().json.privacy + ')' + ($('Поставить обложку').first().json.error ? '; обложка не установлена: ' + String($('Поставить обложку').first().json.error.message || '').slice(0, 200) : '') }}",
+      "patch": "={{ ({ youtube_id: $('Видео на YouTube').first().json.video_id, youtube_url: $('Видео на YouTube').first().json.url, published_at: $now.toISO(), stats_due_at: $now.plus({ hours: $('Настройки').first().json.stats_delay_h || 48 }).toISO(), status: 'Опубликован на YouTube', stage: '6. Публикация' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "31c903a7-8060-51ce-82b2-cbcb6c93130f",
+   "name": "Журнал: сбой публикации",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "executeOnce": true,
+   "position": [
+    2640,
+    190
+   ],
+   "parameters": {
+    "source": "database",
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "oWotO9gbfv243gwE"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "release_id": "={{ $('Вход').first().json.release_id }}",
+      "stage": "",
+      "event": "Публикация на YouTube не удалась",
+      "details": "={{ $json.error }}",
+      "patch": "={{ ({ status: 'Публикация: сбой', stage: '6. Публикация' }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "release_id",
+       "displayName": "release_id",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "number",
+       "removed": false
+      },
+      {
+       "id": "stage",
+       "displayName": "stage",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "details",
+       "displayName": "details",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "patch",
+       "displayName": "patch",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "object",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   }
+  },
+  {
+   "id": "c2fe62f5-8cc8-539f-aff9-d65f8c74ebcc",
+   "name": "Итог",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "executeOnce": true,
+   "position": [
+    3360,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const v = $('Видео на YouTube').isExecuted ? $('Видео на YouTube').first().json : null;\nif (v && v.route === 0) {\n  const th = $('Поставить обложку').first().json;\n  const warnings = th.error ? ['Обложка не установлена (для своих обложек YouTube требует подтвердить канал по телефону): ' + String(th.error.message || '').slice(0, 200)] : [];\n  return [{ json: { ok: true, video_id: v.video_id, url: v.url, privacy: v.privacy, warnings } }];\n}\nconst err = (v && v.error) || $('Сессия загрузки').first().json.error || 'неизвестная ошибка';\nreturn [{ json: { ok: false, error: err } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Вход": {
+   "main": [
+    [
+     {
+      "node": "Настройки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Настройки": {
+   "main": [
+    [
+     {
+      "node": "Пакет",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Пакет": {
+   "main": [
+    [
+     {
+      "node": "Метаданные",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Метаданные": {
+   "main": [
+    [
+     {
+      "node": "Начать загрузку",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Начать загрузку": {
+   "main": [
+    [
+     {
+      "node": "Сессия загрузки",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Сессия загрузки": {
+   "main": [
+    [
+     {
+      "node": "Загрузка начата?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Загрузка начата?": {
+   "main": [
+    [
+     {
+      "node": "Файл видео",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Журнал: сбой публикации",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Файл видео": {
+   "main": [
+    [
+     {
+      "node": "Загрузить видео",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Загрузить видео": {
+   "main": [
+    [
+     {
+      "node": "Видео на YouTube",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Видео на YouTube": {
+   "main": [
+    [
+     {
+      "node": "Загружено?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Загружено?": {
+   "main": [
+    [
+     {
+      "node": "Файл обложки",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Журнал: сбой публикации",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Файл обложки": {
+   "main": [
+    [
+     {
+      "node": "Поставить обложку",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Поставить обложку": {
+   "main": [
+    [
+     {
+      "node": "Журнал: опубликовано",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: опубликовано": {
+   "main": [
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Журнал: сбой публикации": {
+   "main": [
+    [
+     {
+      "node": "Итог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
