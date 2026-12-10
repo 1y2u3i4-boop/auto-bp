@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Метрики выпуска роликов</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10); --track: #f0efec;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300;
+  --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b; --good-text: #006300; --bad-text: #b02a2a;
+  --band: rgba(12,163,12,0.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10); --track: #262624;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300;
+    --good-text: #0ca30c; --bad-text: #ef6b6b; --band: rgba(12,163,12,0.18);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10); --track: #262624;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300;
+  --good-text: #0ca30c; --bad-text: #ef6b6b; --band: rgba(12,163,12,0.18);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 24px; margin: 0 0 6px; }
+h2 { font-size: 18px; margin: 32px 0 4px; }
+h3 { font-size: 14px; margin: 0 0 2px; }
+p { margin: 4px 0; }
+a { color: var(--s1); }
+.sub, .note { color: var(--ink-2); }
+.note { font-size: 12.5px; }
+.top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.theme { border: 1px solid var(--ring); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 6px 10px; cursor: pointer; font: inherit; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px; }
+.grid { display: grid; gap: 12px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.tile .label { color: var(--ink-2); font-size: 13px; min-height: 36px; }
+.tile .value { font-size: 28px; font-weight: 600; margin: 4px 0 2px; }
+.tile .meta { font-size: 12.5px; color: var(--muted); }
+.badge { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; font-weight: 600; margin-top: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.ok { color: var(--good-text); } .bad { color: var(--bad-text); } .neutral { color: var(--ink-2); }
+.attention { display: grid; gap: 8px; margin-top: 12px; }
+.att { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--ring); }
+.att .icon { font-weight: 700; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; font-size: 13px; }
+.chart { margin-top: 10px; }
+.row { display: grid; grid-template-columns: minmax(90px, 170px) 1fr minmax(44px, auto); gap: 10px; align-items: center; min-height: 30px; }
+.chart .row:first-child { margin-top: 16px; }
+.row .name { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.row .val { font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
+.track { position: relative; height: 24px; display: flex; gap: 2px; align-items: center; }
+.seg { height: 16px; min-width: 2px; }
+.seg:first-child { border-radius: 0; }
+.seg:last-child { border-radius: 0 4px 4px 0; }
+.ref { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink-2); }
+.ref span { position: absolute; top: -16px; left: 4px; font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.bandz { position: absolute; top: -3px; bottom: -3px; background: var(--band); border-left: 1px solid var(--good); border-right: 1px solid var(--good); }
+.axis { display: grid; grid-template-columns: minmax(90px, 170px) 1fr minmax(44px, auto); gap: 10px; font-size: 11px; color: var(--muted); }
+.axis .ticks { position: relative; height: 16px; border-top: 1px solid var(--axis); }
+.axis .ticks span { position: absolute; top: 2px; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink-2); margin-top: 8px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td.topic { min-width: 240px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; font-size: 12.5px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scroll { overflow-x: auto; }
+.hours { display: grid; grid-template-columns: 54px repeat(24, 1fr); gap: 2px; font-size: 11px; color: var(--muted); margin-top: 10px; }
+.hours .c { height: 16px; border-radius: 3px; background: var(--track); position: relative; }
+.hours .c.on { background: var(--s1); }
+.hours .c.due::after { content: ""; position: absolute; inset: -3px; border: 2px solid var(--critical); border-radius: 5px; }
+.tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,0.15); max-width: 320px; display: none; }
+details summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; margin-top: 8px; }
+.chain { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.chain li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; font-size: 13px; }
+.chain li b { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 600; }
+label.toggle { font-size: 12.5px; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 560px) { .row, .axis { grid-template-columns: 84px 1fr 44px; } .tile .value { font-size: 24px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Выпуск коротких роликов: метрики процесса и агента</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <button class="theme" id="theme" type="button">Тема: авто</button>
+  </div>
+  <p class="note" id="sample"></p>
+
+  <h2>Требует внимания</h2>
+  <div class="attention" id="attention"></div>
+
+  <h2>Результат</h2>
+  <div class="grid tiles" id="tiles-result"></div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><h3>До какого шага дошли выпуски</h3><p class="note">Рабочие выпуски, без тестового R1</p><div class="chart" id="funnel"></div></div>
+    <div class="card"><h3>Когда снята статистика</h3><p class="note">Возраст ролика в момент замера, часы. Зелёная зона — окно 48–50 ч</p><div class="chart" id="stats"></div></div>
+  </div>
+
+  <h2>Эффективность</h2>
+  <div class="grid tiles" id="tiles-eff"></div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><h3>Время от темы до публикации, мин</h3><p class="note" id="cycle-note"></p><div class="chart" id="cycle"></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Работа агента</span><span><i style="background:var(--s2)"></i>Ожидание решения автора</span></div></div>
+    <div class="card"><h3>Стоимость выпуска по шагам, $</h3><p class="note">R2 и R3 сделаны на Claude Opus с фактчеком, R4–R6 — на Gemini 3.8 Flash без фактчека</p><div class="chart" id="cost"></div>
+      <div class="legend" id="cost-legend"></div>
+      <details><summary>Таблица значений</summary><div class="scroll" id="cost-table"></div></details></div>
+  </div>
+
+  <h2>Качество</h2>
+  <div class="grid tiles" id="tiles-quality"></div>
+
+  <h2>Надёжность агента</h2>
+  <div class="grid tiles" id="tiles-agent"></div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><h3>Повторяющиеся ошибки</h3><p class="note">Сколько выпусков задела каждая причина (один сбой считается один раз, даже если виден в нескольких журналах)</p><div class="chart" id="classes"></div></div>
+    <div class="card"><h3>Задачи генерации по типам</h3><p class="note">Озвучка, картинки, музыка и обложка — отдельные задачи в таблице jobs</p><div class="chart" id="jobs"></div>
+      <div class="legend"><span><i style="background:var(--good)"></i>✓ с первой попытки</span><span><i style="background:var(--warning)"></i>↻ после повтора</span><span><i style="background:var(--critical)"></i>✕ сбой</span></div></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>Почасовое расписание статистики (⑧)</h3>
+    <p class="note">Каждая клетка — час. Синяя — запуск был, серая — пропущен. Красная рамка — момент «48 ч» опубликованного ролика</p>
+    <div id="hours"></div>
+    <div class="legend"><span><i style="background:var(--s1)"></i>Запуск был</span><span><i style="background:var(--track);outline:1px solid var(--axis)"></i>Запуск пропущен</span><span><i style="background:transparent;outline:2px solid var(--critical)"></i>Срок замера 48 ч</span></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>Запуски workflow в n8n</h3>
+    <p class="note">«Ждёт» — процесс остановился на решении автора, это не сбой</p>
+    <div class="scroll" id="executions"></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="top"><h3>Журнал инцидентов</h3><label class="toggle"><input type="checkbox" id="show-test"> показать тестовый выпуск R1</label></div>
+    <p class="note">Собран из трёх журналов: events (события выпуска), jobs (задачи генерации), n8n Executions (ошибки запусков)</p>
+    <div class="scroll" id="incidents"></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>Разбор сбоя: выпуск R5</h3>
+    <ol class="chain" id="chain"></ol>
+  </div>
+
+  <h2>Все выпуски</h2>
+  <div class="card scroll" id="releases"></div>
+
+  <p class="note" style="margin-top:24px">Описание метрик, формулы и ограничения: <a href="https://github.com/1y2u3i4-boop/auto-bp/blob/main/docs/metrics.md">docs/metrics.md</a>.
+    Сырые данные: <a href="data/releases.csv">releases</a>, <a href="data/events.csv">events</a>, <a href="data/jobs.csv">jobs</a>,
+    <a href="data/costs.csv">costs</a>, <a href="data/stats.csv">stats</a>, <a href="data/executions.csv">executions</a>.
+    Обновление: <code>python3 metrics/export.py</code>.</p>
+</main>
+<div class="tip" id="tip"></div>
+<script src="data.js"></script>
+<script>
+const D = window.DASHBOARD_DATA, K = D.kpi, T = D.targets;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const pct = v => v == null ? '—' : (Math.round(v * 1000) / 10).toLocaleString('ru-RU') + '%';
+const num = (v, d = 1) => v == null ? '—' : Number(v).toLocaleString('ru-RU', { maximumFractionDigits: d });
+const usd = v => v == null ? '—' : '$' + Number(v).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const real = D.releases.filter(r => !r.test);
+
+// theme toggle: auto -> light -> dark
+const themes = ['auto', 'light', 'dark'];
+let theme = 'auto';
+try { theme = localStorage.getItem('theme') || 'auto'; } catch (e) {}
+const applyTheme = () => {
+  if (theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
+  $('theme').textContent = 'Тема: ' + ({ auto: 'авто', light: 'светлая', dark: 'тёмная' })[theme];
+};
+$('theme').onclick = () => { theme = themes[(themes.indexOf(theme) + 1) % 3]; try { localStorage.setItem('theme', theme); } catch (e) {} applyTheme(); };
+applyTheme();
+
+// tooltip for every element with data-tip
+const tip = $('tip');
+document.addEventListener('mouseover', e => { const t = e.target.closest('[data-tip]'); if (!t) { tip.style.display = 'none'; return; } tip.innerHTML = t.dataset.tip; tip.style.display = 'block'; });
+document.addEventListener('mousemove', e => { tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+
+$('subtitle').textContent = `Канал про AI security и провалы ИИ · n8n + OpenRouter · данные с ${D.period.from} по ${D.period.to}, время ${D.tz} · обновлено ${D.generated_at}`;
+$('sample').textContent = `Выборка: ${real.length} рабочих выпусков и тестовый R1 (в метриках не учитывается). Это первые дни работы процесса, прошлого периода ещё нет, поэтому значения сравниваются с AS-IS и целевыми.`;
+
+// KPI tiles: value, target, AS-IS and status with icon + label
+const status = (v, target, higherIsBetter) => v == null || target == null ? 'neutral' : ((higherIsBetter ? v >= target : v <= target) ? 'ok' : 'bad');
+function tile(t) {
+  const st = status(t.raw, t.target, t.higher);
+  const badge = st === 'ok' ? '<span class="badge ok"><span class="dot" style="background:var(--good)"></span>✓ в норме</span>'
+    : st === 'bad' ? `<span class="badge bad"><span class="dot" style="background:var(--critical)"></span>! ${t.higher ? 'ниже цели' : 'выше цели'}</span>`
+    : '<span class="badge neutral">цель не задана</span>';
+  return `<div class="card tile"><div class="label">${t.label}</div><div class="value">${t.value}</div>
+    <div class="meta">${t.detail || ''}</div><div class="meta">Цель: ${t.targetText}${t.asis ? ' · AS-IS: ' + t.asis : ''}</div>${badge}</div>`;
+}
+const tiles = {
+  'tiles-result': [
+    { label: 'Доля выпусков, дошедших до публикации', value: pct(K.publish_rate.value), raw: K.publish_rate.value, target: T.publish_rate, higher: true, detail: `${K.publish_rate.num} из ${K.publish_rate.den}`, targetText: '≥ 80%' },
+    { label: 'Статистика снята вовремя (48–50 ч)', value: pct(K.stats_on_time.value), raw: K.stats_on_time.value, target: T.stats_on_time, higher: true, detail: `${K.stats_on_time.num} из ${K.stats_on_time.den}`, targetText: '100%', asis: D.baseline.stats },
+    { label: 'Просмотры через 48 ч, медиана', value: num(K.views_48h.value, 0), raw: null, detail: 'ролики пока приватные', targetText: 'после публичной публикации' },
+  ],
+  'tiles-eff': [
+    { label: 'Время от темы до публикации, медиана', value: num(K.cycle_min.value) + ' мин', raw: K.cycle_min.value, target: T.cycle_min, higher: false, detail: `${K.cycle_min.n} опубликованных`, targetText: '≤ 60 мин', asis: D.baseline.cycle },
+    { label: 'Ожидание решения автора, медиана', value: num(K.author_min.value) + ' мин', raw: K.author_min.value, target: T.author_min, higher: false, detail: 'сумма пауз на согласованиях', targetText: '≤ 10 мин', asis: '≈ 150 мин работы автора' },
+    { label: 'Стоимость опубликованного выпуска, медиана', value: usd(K.cost_usd.value), raw: K.cost_usd.value, target: T.cost_usd, higher: false, detail: `всего потрачено ${usd(K.cost_usd.all_spent)}, из них на несостоявшиеся ${usd(K.cost_usd.spent_on_failed)}`, targetText: '≤ $1', asis: '$' + D.baseline.cost_usd },
+  ],
+  'tiles-quality': [
+    { label: 'Контроль качества пройден с первой сборки', value: pct(K.qc_first_pass.value), raw: K.qc_first_pass.value, target: T.qc_first_pass, higher: true, detail: `${K.qc_first_pass.num} из ${K.qc_first_pass.den}`, targetText: '≥ 80%' },
+    { label: 'Возвраты на доработку, медиана на выпуск', value: num(K.revisions.value, 1), raw: K.revisions.value, target: T.revisions, higher: false, detail: 'правки сценария и пакета', targetText: '≤ 1' },
+    { label: 'Ролики в формате до 45 секунд', value: pct(K.format_ok.value), raw: K.format_ok.value, target: T.format_ok, higher: true, detail: `${K.format_ok.num} из ${K.format_ok.den}`, targetText: '100%' },
+  ],
+  'tiles-agent': [
+    { label: 'Неуспешные запуски workflow', value: pct(K.exec_error_rate.value), raw: K.exec_error_rate.value, target: T.exec_error_rate, higher: false, detail: `${K.exec_error_rate.num} из ${K.exec_error_rate.den}`, targetText: '≤ 2%' },
+    { label: 'Сбои задач генерации', value: pct(K.job_fail_rate.value), raw: K.job_fail_rate.value, target: T.job_fail_rate, higher: false, detail: `${K.job_fail_rate.num} из ${K.job_fail_rate.den}, ещё ${K.job_fail_rate.retried} спасены повтором`, targetText: '≤ 5%' },
+    { label: 'Покрытие почасового расписания', value: pct(K.schedule_coverage.value), raw: K.schedule_coverage.value, target: T.schedule_coverage, higher: true, detail: `${K.schedule_coverage.num} из ${K.schedule_coverage.den} ч`, targetText: '≥ 95%' },
+    { label: 'Выпуски, где автору пришлось вмешаться из-за сбоя', value: pct(K.intervention_rate.value), raw: K.intervention_rate.value, target: T.intervention_rate, higher: false, detail: `${K.intervention_rate.num} из ${K.intervention_rate.den}`, targetText: '≤ 10%' },
+  ],
+};
+for (const [id, list] of Object.entries(tiles)) $(id).innerHTML = list.map(tile).join('');
+
+// attention list: every metric below target plus releases stuck on the author
+const att = [];
+for (const list of Object.values(tiles)) for (const t of list) if (status(t.raw, t.target, t.higher) === 'bad') att.push({ level: 'critical', text: `<b>${t.label}: ${t.value}</b> (${t.detail}), цель ${t.targetText}.` });
+const stuck = real.filter(r => r.open_wait_h && r.open_wait_h > 24);
+if (stuck.length) att.push({ level: 'warning', text: `<b>${stuck.map(r => 'R' + r.id).join(', ')} ждут решения автора ${num(Math.max(...stuck.map(r => r.open_wait_h)), 0)} ч.</b> Закрыть выпуски или продолжить.` });
+const why = {
+  'Статистика снята вовремя (48–50 ч)': 'Причина: n8n работает на ноутбуке, и почасовой запуск пропускается, пока он спит. Нужно перенести n8n на постоянно включённый сервер.',
+  'Покрытие почасового расписания': 'Пропуски совпадают со временем, когда ноутбук был выключен или спал.',
+  'Доля выпусков, дошедших до публикации': 'R3 и R5 сорвались из-за нехватки кредитов OpenRouter, R4 автор бросил и перезапустил тему.',
+  'Выпуски, где автору пришлось вмешаться из-за сбоя': 'Оба случая — отказ OpenRouter при низком балансе. Нужен контроль баланса до старта выпуска.',
+};
+$('attention').innerHTML = att.map(a => {
+  const key = Object.keys(why).find(k => a.text.includes(k));
+  return `<div class="att"><span class="icon" style="background:var(--${a.level})">!</span><div>${a.text}${key ? ' ' + why[key] : ''}</div></div>`;
+}).join('') || '<div class="att"><span class="icon" style="background:var(--good)">✓</span><div>Все метрики в норме.</div></div>';
+
+// bar helpers (HTML, so labels stay crisp at any width)
+// round axis: 0..max in at most 5 clean steps
+function nice(max) {
+  for (const step of [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 15, 20, 25, 50, 100, 250, 500]) if (max / step <= 5) return { step, max: Math.ceil(max / step) * step };
+  return { step: max / 4, max };
+}
+function axis(max, step) {
+  const ticks = []; for (let t = 0; t <= max + 1e-9; t += step) ticks.push(t);
+  const d = step < 1 ? (step < 0.25 ? 2 : 1) : 0;
+  return `<div class="axis"><span></span><div class="ticks">${ticks.map((t, i) => `<span style="left:${t / max * 100}%;${i === ticks.length - 1 ? 'transform:translateX(-100%)' : i === 0 ? 'transform:none' : ''}">${num(t, d)}</span>`).join('')}</div><span></span></div>`;
+}
+function bars(el, rows, opts) {
+  const { step, max } = nice(opts.max);
+  let html = rows.map((r, i) => {
+    const segs = r.parts.filter(p => p.v > 0).map(p => `<div class="seg" style="width:${p.v / max * 100}%;background:${p.color}" data-tip="${esc(p.tip)}"></div>`).join('');
+    // reference line runs through every row, its label is shown once on the first row
+    const refs = (opts.refs || []).map(x => { const at = x.v / max * 100;
+      return `<div class="ref" style="left:${at}%">${i === 0 ? `<span style="${at > 75 ? 'left:auto;right:6px' : ''}">${x.label}</span>` : ''}</div>`; }).join('');
+    const band = opts.band ? `<div class="bandz" style="left:${opts.band[0] / max * 100}%;width:${(opts.band[1] - opts.band[0]) / max * 100}%"></div>` : '';
+    return `<div class="row"><div class="name">${r.name}</div><div class="track">${band}${segs}${refs}</div><div class="val">${r.label}</div></div>`;
+  }).join('');
+  $(el).innerHTML = html + axis(max, step);
+}
+
+// funnel
+const stages = [['Зарегистрирован', () => true], ['Сценарий готов', r => r.funnel.script], ['Запущено производство', r => r.funnel.production],
+  ['Пакет на согласовании', r => r.funnel.package], ['Опубликован', r => r.funnel.published], ['Статистика снята', r => r.funnel.stats]];
+bars('funnel', stages.map(([name, f]) => { const ids = real.filter(f).map(r => 'R' + r.id); return { name, label: ids.length,
+  parts: [{ v: ids.length, color: 'var(--s1)', tip: `${name}: ${ids.length} — ${ids.join(', ') || 'нет'}` }] }; }), { max: real.length, unit: '' });
+
+// stats age vs the 48–50 h window
+const pub = real.filter(r => r.stats);
+bars('stats', pub.map(r => ({ name: 'R' + r.id, label: num(r.stats.age_h) + ' ч',
+  parts: [{ v: r.stats.age_h, color: 'var(--s1)', tip: `R${r.id}: замер через ${num(r.stats.age_h)} ч · просмотры ${r.stats.views}, лайки ${r.stats.likes}, комментарии ${r.stats.comments} (${r.stats.privacy})` }] })),
+  { max: 60, band: D.stats_window_h });
+
+// cycle time: agent work vs waiting for the author
+const cyc = real.filter(r => r.cycle_min != null);
+$('cycle-note').textContent = `Цель — до ${T.cycle_min} мин. AS-IS: ${D.baseline.cycle}, это за пределами шкалы`;
+bars('cycle', cyc.map(r => ({ name: 'R' + r.id, label: num(r.cycle_min) + ' мин', parts: [
+  { v: r.agent_min, color: 'var(--s1)', tip: `R${r.id}: работа агента ${num(r.agent_min)} мин` },
+  { v: r.author_min, color: 'var(--s2)', tip: `R${r.id}: ожидание автора ${num(r.author_min)} мин` }] })),
+  { max: 60, unit: '', refs: [{ v: T.cycle_min, label: 'цель' }] });
+
+// cost by step
+const colors = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
+const withCost = real.filter(r => r.cost_usd > 0);
+bars('cost', withCost.map(r => ({ name: `R${r.id} · ${r.outcome.toLowerCase()}`, label: usd(r.cost_usd),
+  parts: D.cost_groups.map((g, i) => ({ v: r.cost_by_group[g], color: colors[i], tip: `R${r.id} · ${g}: ${usd(r.cost_by_group[g])}` })) })),
+  { max: 1.5, unit: '', refs: [{ v: T.cost_usd, label: 'цель $1' }] });
+$('cost-legend').innerHTML = D.cost_groups.map((g, i) => `<span><i style="background:${colors[i]}"></i>${g}</span>`).join('');
+$('cost-table').innerHTML = `<table><tr><th>Выпуск</th>${D.cost_groups.map(g => `<th class="num">${g}</th>`).join('')}<th class="num">Итого</th></tr>` +
+  withCost.map(r => `<tr><td>R${r.id}</td>${D.cost_groups.map(g => `<td class="num">${usd(r.cost_by_group[g])}</td>`).join('')}<td class="num">${usd(r.cost_usd)}</td></tr>`).join('') + '</table>';
+
+// recurring errors
+const cls = D.error_classes;
+bars('classes', cls.map(([name, n]) => ({ name, label: n, parts: [{ v: n, color: 'var(--s1)', tip: `${name}: ${n} выпуск(а)` }] })),
+  { max: Math.max(real.length, 1), unit: '' });
+
+// generation jobs by kind and outcome
+const kindName = { voice: 'Озвучка', image: 'Картинки', music: 'Музыка', cover: 'Обложка' };
+const jobMax = Math.max(...Object.values(D.jobs).map(c => (c.ok || 0) + (c.retried || 0) + (c.failed || 0)));
+bars('jobs', Object.entries(D.jobs).map(([k, c]) => ({ name: kindName[k] || k, label: (c.ok || 0) + (c.retried || 0) + (c.failed || 0), parts: [
+  { v: c.ok || 0, color: 'var(--good)', tip: `${kindName[k]}: ${c.ok || 0} с первой попытки` },
+  { v: c.retried || 0, color: 'var(--warning)', tip: `${kindName[k]}: ${c.retried || 0} после повтора` },
+  { v: c.failed || 0, color: 'var(--critical)', tip: `${kindName[k]}: ${c.failed || 0} сбой` }] })), { max: jobMax, unit: '' });
+
+// hourly schedule strip: one line per day, due moments of the 48 h snapshots outlined
+const due = new Set(real.filter(r => r.published).map(r => {
+  const [d, m, rest] = r.published.split(/[. ]/); const t = new Date(2026, Number(m) - 1, Number(d), Number(rest.split(':')[0]) + 48);
+  return `${String(t.getDate()).padStart(2, '0')}.${String(t.getMonth() + 1).padStart(2, '0')} ${String(t.getHours()).padStart(2, '0')}:00`;
+}));
+const byDay = {};
+for (const h of D.schedule.hours) { const [day, hm] = h.h.split(' '); (byDay[day] = byDay[day] || {})[Number(hm.split(':')[0])] = h; }
+let hh = '<div class="hours"><span></span>' + Array.from({ length: 24 }, (_, i) => `<span>${i % 3 === 0 ? i : ''}</span>`).join('');
+for (const [day, hs] of Object.entries(byDay)) {
+  hh += `<span>${day}</span>` + Array.from({ length: 24 }, (_, i) => {
+    const h = hs[i]; if (!h) return '<span></span>';
+    const isDue = due.has(h.h);
+    return `<div class="c ${h.ok ? 'on' : ''} ${isDue ? 'due' : ''}" data-tip="${h.h}: ${h.ok ? 'запуск был' : 'запуск пропущен'}${isDue ? ' · срок замера 48 ч' : ''}"></div>`;
+  }).join('');
+}
+$('hours').innerHTML = hh + '</div>';
+
+// executions table
+$('executions').innerHTML = '<table><tr><th>Workflow</th><th class="num">Успешно</th><th class="num">Ошибки</th><th class="num">Ждёт автора</th><th class="num">Доля ошибок</th></tr>' +
+  D.executions.map(e => { const fin = e.success + e.error; return `<tr><td>${esc(e.workflow)}</td><td class="num">${e.success}</td><td class="num">${e.error ? '<b class="bad">' + e.error + '</b>' : 0}</td><td class="num">${e.waiting}</td><td class="num">${fin ? pct(e.error / fin) : '—'}</td></tr>`; }).join('') + '</table>';
+
+// incident log
+function renderIncidents() {
+  const show = $('show-test').checked;
+  const list = D.incidents.filter(i => show || !i.test);
+  $('incidents').innerHTML = '<table><tr><th>Время</th><th>Выпуск</th><th>Этап</th><th>Что случилось</th><th>Причина</th><th>Где обнаружено</th><th>Нужен человек</th></tr>' +
+    list.map(i => `<tr><td class="num">${i.t}</td><td>${i.release ? 'R' + i.release : '—'}${i.test ? ' (тест)' : ''}</td><td>${esc(i.stage)}</td><td>${esc(i.what)}</td><td>${esc(i.cause)}<br><span class="note">${esc(i.class)}</span></td><td>${esc(i.detected)}</td><td>${i.human ? '<b class="bad">да</b>' : 'нет'}</td></tr>`).join('') + '</table>';
+}
+$('show-test').onchange = renderIncidents;
+renderIncidents();
+
+// one failure traced end to end
+const r5 = D.incidents.filter(i => i.release === 5);
+$('chain').innerHTML = [
+  ['01:16', 'Автор утвердил сценарий, агент запустил генерацию сцен (events: «Запуск генерации»).'],
+  ...r5.map((i, k) => [i.t.split(' ')[1], `${esc(i.what)}. ${esc(i.cause)} <span class="note">(${esc(i.detected)})</span>`
+    + (k === 0 ? '<br>Агент отправил автору в Telegram и в форму n8n страницу «Проблема с генерацией» с выбором «Повторить» или «Остановить выпуск».' : '')]),
+  ['01:20', 'Автор перезапустил ту же тему как R6: она дошла до публикации за 3,5 мин и стоила $0,41.'],
+  ['Вывод', 'Причина — низкий баланс OpenRouter: сервис отклоняет запрос, если резерв под ответ больше остатка. Меры: пополнять баланс заранее, урезать лимит длины ответа, проверять баланс перед стартом выпуска.'],
+].map(([t, s]) => `<li><b>${t}</b><span>${s}</span></li>`).join('');
+
+// all releases (table view)
+$('releases').innerHTML = '<table><tr><th>ID</th><th>Тема</th><th>Итог</th><th>Старт</th><th>Публикация</th><th class="num">Цикл, мин</th><th class="num">Ожидание автора, мин</th><th class="num">Стоимость</th><th>Контроль с 1-й сборки</th><th class="num">Длительность, с</th><th class="num">Замер, ч</th><th class="num">Просмотры</th></tr>' +
+  D.releases.map(r => `<tr><td>R${r.id}${r.test ? ' (тест)' : ''}</td><td class="topic">${esc(r.topic)}</td><td>${r.youtube_url ? `<a href="${esc(r.youtube_url)}">${r.outcome}</a>` : r.outcome}</td><td class="num">${r.started}</td><td class="num">${r.published || '—'}</td>
+    <td class="num">${num(r.cycle_min)}</td><td class="num">${num(r.author_min)}</td><td class="num">${usd(r.cost_usd)}</td><td>${r.qc_first_pass == null ? '—' : r.qc_first_pass ? 'да' : 'нет'}</td>
+    <td class="num">${num(r.duration_s)}</td><td class="num">${r.stats ? num(r.stats.age_h) : '—'}</td><td class="num">${r.stats ? r.stats.views : '—'}</td></tr>`).join('') + '</table>';
+</script>
+</body>
+</html>

@@ -23,3 +23,10 @@
 6. Новый выпуск: http://localhost:5678/form/new-release, или в боте `/start`, затем `/new <тема>`.
 
 Модели идут через OpenRouter: Gemini 3.8 Flash (агент, фактчекинг, ИИ-контроль), gpt-audio-mini (озвучка), Gemini Image (картинки сцен и обложка), Lyria (музыка). Модели задаются в таблице `settings`. Выпуск без фактчека стоит около $0.4.
+
+## Метрики и дашборд (ДЗ3)
+
+- Описание метрик: [docs/metrics.md](docs/metrics.md)
+- Дашборд: https://1y2u3i4-boop.github.io/auto-bp/
+- Обновление данных: `python3 metrics/export.py` (читает n8n API, пишет `docs/data.js` и сырые CSV в `docs/data/`)
+
