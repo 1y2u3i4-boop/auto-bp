@@ -1,0 +1,11 @@
+t,release,test,stage,what,cause,class,detected,human
+04.12 23:14,1,True,4. Производство,"Задача «voice» сцены 3: failed, попыток 2","Диктор отошёл от текста (совпадение 0%): «I'm here to help clarify things. It’s important to rely on verified information from trusted sources. If you have concerns or need assistance, consider reaching out to a professi",Диктор отошёл от текста,"таблица jobs (status, attempts, error)",True
+04.12 23:18,1,True,⑤ Сборка по шаблону и контроль качества,Запуск #306 завершился ошибкой,Не готовы сцены: 3 [line 13],Сборка без готовых сцен,n8n Executions (status = error),False
+04.12 23:25,1,True,6. Публикация,Публикация на YouTube не удалась,YouTube не начал загрузку: Unable to sign without access token,YouTube не подключён,журнал events,True
+05.12 01:03,3,False,⚙️ LLM через OpenRouter,Запуск #523 завершился ошибкой,"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.",Нет кредитов OpenRouter,n8n Executions (status = error),False
+05.12 01:03,3,False,2. Тезис и проверка фактов,Проверка фактов: есть неподтверждённые утверждения,Одно утверждение не проверено: запрос фактчека отклонён OpenRouter (кредиты),Нет кредитов OpenRouter,журнал events,True
+05.12 01:19,5,False,4. Производство,"Задача «cover» сцены 0: cancelled, попыток 2","This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.",Нет кредитов OpenRouter,"таблица jobs (status, attempts, error)",True
+05.12 01:19,5,False,4. Производство,Выпуск остановлен,Автор остановил выпуск после сбоя задачи «cover»,Нет кредитов OpenRouter,журнал events,True
+05.12 01:22,6,False,4. Производство,"Задача «music» сцены 0: done, попыток 2",повтор после сбоя сервиса,"Сбой сервиса, помог повтор","таблица jobs (status, attempts, error)",False
+07.12 08:00,2,False,7. Статистика,Замер статистики опоздал: снят через 55.4 ч вместо 48,"Почасовой запуск пропущен: n8n на ноутбуке, он спал в момент «48 ч»",Замер статистики опоздал,таблица stats (age_h) + пропуски в запусках ⑧,False
+07.12 08:00,6,False,7. Статистика,Замер статистики опоздал: снят через 54.6 ч вместо 48,"Почасовой запуск пропущен: n8n на ноутбуке, он спал в момент «48 ч»",Замер статистики опоздал,таблица stats (age_h) + пропуски в запусках ⑧,False

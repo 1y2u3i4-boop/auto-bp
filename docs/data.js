@@ -1,10 +1,10 @@
 window.DASHBOARD_DATA = {
- "generated_at": "10.12 14:07",
- "generated_at_iso": "2026-12-10T07:07:29.700698+00:00",
+ "generated_at": "11.12 22:49",
+ "generated_at_iso": "2026-12-11T15:49:02.678319+00:00",
  "tz": "Asia/Bangkok (UTC+7)",
  "period": {
   "from": "04.12 23:10",
-  "to": "10.12 14:07"
+  "to": "11.12 22:49"
  },
  "baseline": {
   "cycle": "4–5 дней",
@@ -74,9 +74,9 @@ window.DASHBOARD_DATA = {
    "n": 2
   },
   "exec_error_rate": {
-   "value": 0.0056022408963585435,
+   "value": 0.004889975550122249,
    "num": 2,
-   "den": 357
+   "den": 409
   },
   "job_fail_rate": {
    "value": 0.023809523809523808,
@@ -85,9 +85,9 @@ window.DASHBOARD_DATA = {
    "retried": 1
   },
   "schedule_coverage": {
-   "value": 0.375,
-   "num": 51,
-   "den": 136
+   "value": 0.4583333333333333,
+   "num": 77,
+   "den": 168
   },
   "intervention_rate": {
    "value": 0.4,
@@ -128,7 +128,8 @@ window.DASHBOARD_DATA = {
    "revisions": 0,
    "duration_s": null,
    "stats": null,
-   "youtube_url": "https://www.youtube.com/shorts/XJljOPK95nQ"
+   "youtube_url": "https://www.youtube.com/shorts/XJljOPK95nQ",
+   "published_at": "2026-12-04T16:54:52.596Z"
   },
   {
    "id": 2,
@@ -169,7 +170,8 @@ window.DASHBOARD_DATA = {
     "privacy": "private",
     "on_time": false
    },
-   "youtube_url": "https://www.youtube.com/shorts/RVguT8tWZ7o"
+   "youtube_url": "https://www.youtube.com/shorts/RVguT8tWZ7o",
+   "published_at": "2026-12-04T17:33:55.077Z"
   },
   {
    "id": 3,
@@ -189,7 +191,7 @@ window.DASHBOARD_DATA = {
    "cycle_min": null,
    "author_min": null,
    "agent_min": null,
-   "open_wait_h": 133.1,
+   "open_wait_h": 165.8,
    "cost_usd": 0.577,
    "cost_by_group": {
     "Картинки сцен": 0.0,
@@ -203,7 +205,8 @@ window.DASHBOARD_DATA = {
    "revisions": 0,
    "duration_s": null,
    "stats": null,
-   "youtube_url": null
+   "youtube_url": null,
+   "published_at": null
   },
   {
    "id": 4,
@@ -223,7 +226,7 @@ window.DASHBOARD_DATA = {
    "cycle_min": null,
    "author_min": null,
    "agent_min": null,
-   "open_wait_h": 132.9,
+   "open_wait_h": 165.6,
    "cost_usd": 0.007,
    "cost_by_group": {
     "Картинки сцен": 0.0,
@@ -237,7 +240,8 @@ window.DASHBOARD_DATA = {
    "revisions": 0,
    "duration_s": null,
    "stats": null,
-   "youtube_url": null
+   "youtube_url": null,
+   "published_at": null
   },
   {
    "id": 5,
@@ -271,7 +275,8 @@ window.DASHBOARD_DATA = {
    "revisions": 0,
    "duration_s": null,
    "stats": null,
-   "youtube_url": null
+   "youtube_url": null,
+   "published_at": null
   },
   {
    "id": 6,
@@ -312,7 +317,8 @@ window.DASHBOARD_DATA = {
     "privacy": "private",
     "on_time": false
    },
-   "youtube_url": "https://www.youtube.com/shorts/BJD0BvgWMpY"
+   "youtube_url": "https://www.youtube.com/shorts/BJD0BvgWMpY",
+   "published_at": "2026-12-04T18:24:20.429Z"
   }
  ],
  "cost_groups": [
@@ -368,7 +374,7 @@ window.DASHBOARD_DATA = {
   },
   {
    "workflow": "⑧ Статистика через 48 часов",
-   "success": 51,
+   "success": 77,
    "error": 0,
    "waiting": 0
   },
@@ -392,7 +398,7 @@ window.DASHBOARD_DATA = {
   },
   {
    "workflow": "⚙️ База правил канала",
-   "success": 142,
+   "success": 168,
    "error": 0,
    "waiting": 0
   },
@@ -964,6 +970,134 @@ window.DASHBOARD_DATA = {
    {
     "h": "10.12 14:00",
     "ok": true
+   },
+   {
+    "h": "10.12 15:00",
+    "ok": false
+   },
+   {
+    "h": "10.12 16:00",
+    "ok": true
+   },
+   {
+    "h": "10.12 17:00",
+    "ok": true
+   },
+   {
+    "h": "10.12 18:00",
+    "ok": true
+   },
+   {
+    "h": "10.12 19:00",
+    "ok": true
+   },
+   {
+    "h": "10.12 20:00",
+    "ok": true
+   },
+   {
+    "h": "10.12 21:00",
+    "ok": false
+   },
+   {
+    "h": "10.12 22:00",
+    "ok": true
+   },
+   {
+    "h": "10.12 23:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 00:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 01:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 02:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 03:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 04:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 05:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 06:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 07:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 08:00",
+    "ok": false
+   },
+   {
+    "h": "11.12 09:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 10:00",
+    "ok": false
+   },
+   {
+    "h": "11.12 11:00",
+    "ok": false
+   },
+   {
+    "h": "11.12 12:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 13:00",
+    "ok": false
+   },
+   {
+    "h": "11.12 14:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 15:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 16:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 17:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 18:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 19:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 20:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 21:00",
+    "ok": true
+   },
+   {
+    "h": "11.12 22:00",
+    "ok": true
    }
   ],
   "gaps": [
@@ -1054,16 +1188,36 @@ window.DASHBOARD_DATA = {
    {
     "from": "10.12 12:00",
     "hours": 2
+   },
+   {
+    "from": "10.12 15:00",
+    "hours": 1
+   },
+   {
+    "from": "10.12 21:00",
+    "hours": 1
+   },
+   {
+    "from": "11.12 08:00",
+    "hours": 1
+   },
+   {
+    "from": "11.12 10:00",
+    "hours": 2
+   },
+   {
+    "from": "11.12 13:00",
+    "hours": 1
    }
   ]
  },
  "error_classes": [
   [
-   "Нет кредитов OpenRouter",
+   "Замер статистики опоздал",
    2
   ],
   [
-   "Замер статистики опоздал",
+   "Нет кредитов OpenRouter",
    2
   ],
   [

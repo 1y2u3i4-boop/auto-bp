@@ -39,5 +39,19 @@ services:
     volumes:
       - ./media:/data/media
 
+  # Live metrics dashboard (Streamlit): reads tables and executions over the n8n public API.
+  metrics:
+    build: ../metrics
+    container_name: n8n-metrics
+    restart: unless-stopped
+    depends_on:
+      - n8n
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      - TZ=Asia/Bangkok
+      - N8N_URL=http://n8n:5678
+      - N8N_API_KEY=${N8N_API_KEY}
+
 volumes:
   n8n_data:

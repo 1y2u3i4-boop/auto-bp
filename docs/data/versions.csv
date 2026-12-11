@@ -1,0 +1,11 @@
+id,createdAt,release_id,kind,version,approved,duration_s
+1,2026-12-04T16:11:00.704Z,1,script,1,True,
+2,2026-12-04T16:25:12.582Z,1,package,1,True,
+3,2026-12-04T17:29:10.667Z,2,evidence,1,False,
+4,2026-12-04T17:30:16.827Z,2,script,1,True,
+5,2026-12-04T17:32:47.854Z,2,package,1,True,33.683
+6,2026-12-04T18:03:38.821Z,3,evidence,1,False,
+7,2026-12-04T18:12:37.009Z,4,script,1,False,
+8,2026-12-04T18:16:12.739Z,5,script,1,True,
+9,2026-12-04T18:21:13.659Z,6,script,1,True,
+10,2026-12-04T18:23:15.318Z,6,package,1,True,33.5

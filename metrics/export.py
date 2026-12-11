@@ -1,7 +1,8 @@
-"""Export release data from n8n and compute the process metrics for the dashboard.
+"""Export release data from n8n and compute the process metrics for the dashboards.
 
 Usage: python3 metrics/export.py
-Reads n8n via its public API (key from n8n/.env), writes docs/data/*.csv (raw rows) and docs/data.js (metrics).
+Reads n8n via its public API (key from n8n/.env or the environment), writes docs/data/*.csv (raw rows) and
+docs/data.js (metrics) for the static dashboard. The live dashboard metrics/app.py calls collect() and compute().
 """
 import csv
 import datetime as dt
@@ -14,8 +15,7 @@ from collections import Counter, defaultdict
 from zoneinfo import ZoneInfo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ENV = dict(l.strip().split("=", 1) for l in open(os.path.join(ROOT, "n8n", ".env")) if "=" in l)
-TZ = ZoneInfo("Asia/Bangkok")  # GENERIC_TIMEZONE of the n8n instance
+TZ =ZoneInfo("Asia/Bangkok")  # GENERIC_TIMEZONE of the n8n instance
 
 # Baseline from the AS-IS model (seminar 2) and targets of the TO-BE process
 BASELINE = {"cycle": "4–5 дней", "author_min": 150, "cost_usd": 25, "stats": "часто не снимается"}
@@ -32,6 +32,18 @@ ERROR_CLASSES = [("Нет кредитов OpenRouter", r"available credits|Paym
                  ("YouTube не подключён", r"access token|Unable to sign"),
                  ("Сборка без готовых сцен", r"Не готовы сцены"),
                  ("Замер статистики опоздал", r"опоздал")]
+
+
+def load_env():
+    """n8n URL and API key: from n8n/.env on the host, the environment wins (Docker)."""
+    env, path = {}, os.path.join(ROOT, "n8n", ".env")
+    if os.path.exists(path):
+        env.update(l.strip().split("=", 1) for l in open(path) if "=" in l)
+    env.update({k: v for k, v in os.environ.items() if k in ("N8N_URL", "N8N_API_KEY")})
+    return env
+
+
+ENV = load_env()
 
 
 def api(path):
@@ -73,24 +85,39 @@ def error_class(text):
     return "Прочее"
 
 
-def main():
+def collect():
+    """Raw rows of the n8n tables, workflow names and executions; failed runs get their error and release."""
     tables = {t["name"]: t["id"] for t in api("/data-tables?limit=100")["data"]}
     rows = {name: paged(f"/data-tables/{tables[name]}/rows") for name in
             ("releases", "events", "jobs", "costs", "stats", "versions")}
     workflows = {w["id"]: w["name"] for w in api("/workflows?limit=250")["data"]}
     executions = paged("/executions")
-    now = dt.datetime.now(dt.timezone.utc)
+    for e in executions:
+        if e["status"] in ("error", "crashed"):
+            result = ((api(f"/executions/{e['id']}?includeData=true").get("data") or {}).get("resultData") or {})
+            err = result.get("error") or {}
+            first = ((result.get("runData") or {}).get("Вход") or [{}])[0]
+            e["release_id"] = ((((first.get("data") or {}).get("main") or [[{}]])[0] or [{}])[0].get("json") or {}).get("release_id")
+            e["error"] = {"message": err.get("message"), "description": err.get("description")}
+    return {"rows": rows, "workflows": workflows, "executions": executions, "now": dt.datetime.now(dt.timezone.utc)}
 
-    # raw data for reproducibility
+
+def write_raw(raw):
+    """Raw rows as CSV next to the static dashboard, so every number can be recomputed."""
+    rows, workflows, executions = raw["rows"], raw["workflows"], raw["executions"]
     os.makedirs(os.path.join(ROOT, "docs", "data"), exist_ok=True)
     raw = {"releases": ["id", "topic", "wishes", "status", "stage", "revisions", "script_version", "started_at",
                         "published_at", "closed_at", "close_reason", "youtube_url"],
            "events": ["id", "createdAt", "release_id", "stage", "event", "details"],
-           "jobs": ["id", "createdAt", "release_id", "kind", "idx", "version", "model", "status", "attempts",
-                    "cost_usd", "duration_s", "error"],
+           "jobs": ["id", "createdAt", "updatedAt", "release_id", "kind", "idx", "version", "model", "status",
+                    "attempts", "cost_usd", "duration_s", "error"],
            "costs": ["id", "createdAt", "release_id", "item", "usd"],
            "stats": ["id", "createdAt", "release_id", "platform", "video_id", "age_h", "views", "likes", "comments",
-                     "privacy"]}
+                     "privacy"],
+           # scripts and texts stay out: only the clip length of an approved package is needed for the metrics
+           "versions": ["id", "createdAt", "release_id", "kind", "version", "approved", "duration_s"]}
+    rows = dict(rows, versions=[dict(v, duration_s=json.loads(v["content"]).get("duration_s", "") if v["kind"] == "package" else "")
+                                for v in rows["versions"]])
     for name, cols in raw.items():
         with open(os.path.join(ROOT, "docs", "data", f"{name}.csv"), "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
@@ -99,11 +126,18 @@ def main():
                 w.writerow([r.get(c, "") for c in cols])
     with open(os.path.join(ROOT, "docs", "data", "executions.csv"), "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["id", "workflow", "status", "mode", "startedAt", "stoppedAt"])
+        w.writerow(["id", "workflow", "status", "mode", "startedAt", "stoppedAt", "release_id", "error"])
         for e in sorted(executions, key=lambda x: int(x["id"])):
+            err = e.get("error") or {}
             w.writerow([e["id"], workflows.get(e["workflowId"], e["workflowId"]), e["status"], e.get("mode", ""),
-                        e["startedAt"], e.get("stoppedAt") or ""])
+                        e["startedAt"], e.get("stoppedAt") or "", e.get("release_id") or "",
+                        " — ".join(x for x in (err.get("message"), err.get("description")) if x)])
 
+
+def compute(raw, now=None):
+    """All dashboard metrics from collect() output; now is the end of the period (default: time of collection)."""
+    rows, workflows, executions = raw["rows"], raw["workflows"], raw["executions"]
+    now = now or raw["now"]
     events = defaultdict(list)
     for e in rows["events"]:
         events[e["release_id"]].append(e)
@@ -175,7 +209,7 @@ def main():
             "stats": {"age_h": s["age_h"], "views": s["views"], "likes": s["likes"], "comments": s["comments"],
                       "privacy": s["privacy"],
                       "on_time": STATS_WINDOW_H[0] <= s["age_h"] <= STATS_WINDOW_H[1]} if s and not test else None,
-            "youtube_url": r["youtube_url"],
+            "youtube_url": r["youtube_url"], "published_at": r["published_at"],
         })
         if s and not test and not STATS_WINDOW_H[0] <= s["age_h"] <= STATS_WINDOW_H[1]:
             incidents.append({"t": ts(s["createdAt"]), "release": rid, "stage": "7. Статистика",
@@ -188,7 +222,7 @@ def main():
     for e in rows["events"]:
         name = e["event"]
         if re.search(r"не удалась|неподтверждённые|Выпуск остановлен|дефекты", name):
-            rel = next(x for x in releases if x["id"] == e["release_id"])
+            rel = next((x for x in releases if x["id"] == e["release_id"]), {"test": False})
             detail = e["details"] or ""
             cause, cls = detail, error_class(detail + " " + name)
             if name.startswith("Проверка фактов"):
@@ -215,11 +249,8 @@ def main():
                               "class": error_class(j["error"]) if j["error"] else "Сбой сервиса, помог повтор"})
     for e in executions:
         if e["status"] in ("error", "crashed"):
-            d = api(f"/executions/{e['id']}?includeData=true")
-            err = (d["data"]["resultData"].get("error") or {})
-            first = (d["data"]["resultData"]["runData"].get("Вход") or [{}])[0]
-            rid = ((((first.get("data") or {}).get("main") or [[{}]])[0] or [{}])[0].get("json") or {}).get("release_id")
-            incidents.append({"t": ts(e["startedAt"]), "release": rid, "stage": workflows.get(e["workflowId"], ""),
+            err = e.get("error") or {}
+            incidents.append({"t": ts(e["startedAt"]), "release": e.get("release_id"), "stage": workflows.get(e["workflowId"], ""),
                               "what": f"Запуск #{e['id']} завершился ошибкой",
                               "cause": clean_error(err.get("description") or err.get("message"))[:220],
                               "detected": "n8n Executions (status = error)", "human": False,
@@ -296,7 +327,8 @@ def main():
 
     data = {
         "generated_at": local(now), "generated_at_iso": now.isoformat(), "tz": "Asia/Bangkok (UTC+7)",
-        "period": {"from": min(r["started"] for r in releases), "to": local(now)},
+        "period": {"from": local(min((ts(r["started_at"]) for r in rows["releases"] if r["started_at"]), default=None)),
+                   "to": local(now)},
         "baseline": BASELINE, "targets": TARGETS, "stats_window_h": STATS_WINDOW_H, "kpi": kpi,
         "releases": releases,
         "cost_groups": [g for g, _ in COST_GROUPS],
@@ -308,10 +340,25 @@ def main():
         "error_classes": Counter(c for c, _ in {(i["class"], i["release"]) for i in real_incidents}).most_common(),
         "incidents": [dict(i, t=local(i["t"])) for i in incidents],
     }
+    return data
+
+
+def main():
+    raw = collect()
+    write_raw(raw)
+    data = compute(raw)
+    # the incident log of the dashboard, to check it against the raw logs
+    cols = ["t", "release", "test", "stage", "what", "cause", "class", "detected", "human"]
+    with open(os.path.join(ROOT, "docs", "data", "incidents.csv"), "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(cols)
+        for i in data["incidents"]:
+            w.writerow([i.get(c, "") for c in cols])
     with open(os.path.join(ROOT, "docs", "data.js"), "w", encoding="utf-8") as fh:
         fh.write("window.DASHBOARD_DATA = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n")
-    print(f"exported {len(releases)} releases, {len(incidents)} incidents, {len(executions)} executions -> docs/data.js")
-    for k, v in kpi.items():
+    print(f"exported {len(data['releases'])} releases, {len(data['incidents'])} incidents, "
+          f"{len(raw['executions'])} executions -> docs/data.js")
+    for k, v in data["kpi"].items():
         print(f"  {k:18} {v}")
 
 
