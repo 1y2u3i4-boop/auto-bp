@@ -27,6 +27,7 @@
 ## Метрики и дашборд (ДЗ3)
 
 - Описание метрик: [docs/metrics.md](docs/metrics.md)
+- Экономический эффект и ROI (для экзамена): [docs/roi.md](docs/roi.md), пересчёт `python3 metrics/roi.py`
 - Дашборд: https://1y2u3i4-boop.github.io/auto-bp/
 - Обновление данных: `python3 metrics/export.py` (читает n8n API, пишет `docs/data.js` и сырые CSV в `docs/data/`)
 - Живой дашборд на Streamlit (`metrics/app.py`): `cd n8n && docker compose up -d metrics`, затем http://localhost:8501. Читает n8n API напрямую при каждом открытии, кэш 60 секунд. Есть фильтр по периоду и разбор любого выпуска по шагам. Расчёт метрик общий с `export.py`.
